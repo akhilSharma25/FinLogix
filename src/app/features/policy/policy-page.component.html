@@ -1,0 +1,210 @@
+<div class="policy-page">
+  <app-page-header
+    title="Shop Policy & Governance Guardrails"
+    subtitle="Centralized operational thresholds, GST identity, approval limits, and vendor quality gates."
+  >
+    <button
+      header-actions
+      type="button"
+      (click)="loadPolicy()"
+      [disabled]="loading()"
+      class="policy-refresh-btn cursor-pointer"
+    >
+      {{ loading() ? 'Loading...' : 'Refresh Policy' }}
+    </button>
+  </app-page-header>
+
+  @if (!canEditPolicy()) {
+    <app-alert-banner
+      tone="info"
+      title="Read-Only Policy View"
+      message="Your current role can inspect active shop policy guardrails. Only Shop Owners and Accountants can modify policy thresholds."
+    />
+  }
+
+  @if (errorMessage()) {
+    <app-alert-banner tone="danger" [message]="errorMessage()" />
+  }
+
+  <!-- Active Policy KPI Strip -->
+  @if (policy(); as pol) {
+    <div class="policy-kpi-grid">
+      <div class="policy-kpi-card">
+        <span class="policy-kpi-label">PO Approval Limit</span>
+        <div class="policy-kpi-val tabular-money">
+          {{ pol.poApprovalLimit | inrCurrency }}
+        </div>
+        <span class="policy-kpi-sub">Above requires dual-control</span>
+      </div>
+
+      <div class="policy-kpi-card">
+        <span class="policy-kpi-label">Max Sales Discount</span>
+        <div class="policy-kpi-val policy-kpi-val--primary tabular-money">
+          {{ pol.maxDiscountPct.toFixed(1) }}%
+        </div>
+        <span class="policy-kpi-sub">Auto-approved discount cap</span>
+      </div>
+
+      <div class="policy-kpi-card">
+        <span class="policy-kpi-label">Min Gross Margin</span>
+        <div class="policy-kpi-val tabular-money">
+          {{ pol.minAcceptableMarginPct.toFixed(1) }}%
+        </div>
+        <span class="policy-kpi-sub">
+          Price spike alert &ge; {{ pol.priceSpikeAlertPct.toFixed(1) }}%
+        </span>
+      </div>
+
+      <div class="policy-kpi-card">
+        <span class="policy-kpi-label">Vendor SLA Gates</span>
+        <div class="policy-kpi-val policy-kpi-val--md tabular-money">
+          &le; {{ pol.maxVendorDefectPct.toFixed(1) }}% Defect
+        </div>
+        <span class="policy-kpi-sub">
+          Min On-Time {{ pol.minVendorOntimePct.toFixed(1) }}%
+        </span>
+      </div>
+    </div>
+  }
+
+  <!-- Policy Editor Form -->
+  <section class="policy-form-card">
+    <div class="policy-form-head">
+      <div>
+        <h2 class="policy-form-title">Policy Configuration</h2>
+        <p class="policy-form-sub">
+          @if (policy()?.updatedAt; as updatedAt) {
+            Last updated {{ updatedAt | date: 'medium' }}
+          } @else {
+            Singleton shop policy rules enforced across all services
+          }
+        </p>
+      </div>
+      @if (policy(); as pol) {
+        <span class="policy-gstin-pill">
+          {{ pol.currency }} &bull; {{ pol.shopGstin }}
+        </span>
+      }
+    </div>
+
+    <form [formGroup]="policyForm" (ngSubmit)="onSavePolicy()" class="policy-form">
+      <div class="policy-grid-2">
+        <div>
+          <label for="pol-shop-name" class="policy-label">Shop Name</label>
+          <input id="pol-shop-name" type="text" formControlName="shopName" class="policy-input" />
+          @if (policyForm.controls.shopName.invalid && policyForm.controls.shopName.touched) {
+            <p class="policy-error">Shop name is required.</p>
+          }
+        </div>
+
+        <div>
+          <label for="pol-gstin" class="policy-label">Shop GSTIN (15 Characters)</label>
+          <input
+            id="pol-gstin"
+            type="text"
+            formControlName="shopGstin"
+            class="policy-input policy-input--mono policy-input--upper"
+          />
+          @if (policyForm.controls.shopGstin.invalid && policyForm.controls.shopGstin.touched) {
+            <p class="policy-error">Enter a valid 15-character Indian GSTIN.</p>
+          }
+        </div>
+
+        <div class="policy-span-2">
+          <label for="pol-address" class="policy-label">Registered Shop Address</label>
+          <input id="pol-address" type="text" formControlName="shopAddress" class="policy-input" />
+          @if (policyForm.controls.shopAddress.invalid && policyForm.controls.shopAddress.touched) {
+            <p class="policy-error">Registered shop address is required.</p>
+          }
+        </div>
+      </div>
+
+      <div class="policy-grid-3">
+        <div>
+          <label for="pol-po-limit" class="policy-label">PO Approval Limit (INR)</label>
+          <input
+            id="pol-po-limit"
+            type="number"
+            step="0.01"
+            formControlName="poApprovalLimit"
+            class="policy-input tabular-money"
+          />
+        </div>
+
+        <div>
+          <label for="pol-max-discount" class="policy-label">Max Discount (%)</label>
+          <input
+            id="pol-max-discount"
+            type="number"
+            step="0.1"
+            formControlName="maxDiscountPct"
+            class="policy-input tabular-money"
+          />
+        </div>
+
+        <div>
+          <label for="pol-price-spike" class="policy-label">Price Spike Alert (%)</label>
+          <input
+            id="pol-price-spike"
+            type="number"
+            step="0.1"
+            formControlName="priceSpikeAlertPct"
+            class="policy-input tabular-money"
+          />
+        </div>
+
+        <div>
+          <label for="pol-min-margin" class="policy-label">Min Acceptable Margin (%)</label>
+          <input
+            id="pol-min-margin"
+            type="number"
+            step="0.1"
+            formControlName="minAcceptableMarginPct"
+            class="policy-input tabular-money"
+          />
+        </div>
+
+        <div>
+          <label for="pol-max-defect" class="policy-label">Max Vendor Defect (%)</label>
+          <input
+            id="pol-max-defect"
+            type="number"
+            step="0.1"
+            formControlName="maxVendorDefectPct"
+            class="policy-input tabular-money"
+          />
+        </div>
+
+        <div>
+          <label for="pol-min-ontime" class="policy-label">Min Vendor On-Time (%)</label>
+          <input
+            id="pol-min-ontime"
+            type="number"
+            step="0.1"
+            formControlName="minVendorOntimePct"
+            class="policy-input tabular-money"
+          />
+        </div>
+      </div>
+
+      @if (canEditPolicy()) {
+        <div class="policy-form-actions">
+          <button
+            type="button"
+            (click)="resetToLoaded()"
+            class="policy-reset-btn cursor-pointer"
+          >
+            Reset Changes
+          </button>
+          <button
+            type="submit"
+            [disabled]="saving() || policyForm.invalid"
+            class="policy-save-btn cursor-pointer"
+          >
+            {{ saving() ? 'Saving Policy...' : 'Save Policy Changes' }}
+          </button>
+        </div>
+      }
+    </form>
+  </section>
+</div>

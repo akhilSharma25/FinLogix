@@ -1,0 +1,352 @@
+<div class="space-y-5">
+  <!-- Top Controls -->
+  <section class="rounded-lg border border-card-color bg-card p-5 shadow-card">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-subtle pb-4">
+      <div class="flex flex-1 flex-wrap items-center gap-3">
+        <input
+          type="search"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+          placeholder="Search by vendor name, GSTIN, or phone..."
+          aria-label="Search vendors"
+          class="w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+        />
+
+        <div class="flex flex-wrap items-center gap-15" role="group" aria-label="Filter by reliability">
+          @for (pill of reliabilityPills; track pill.value) {
+            <button
+              type="button"
+              (click)="reliabilityFilter.set(pill.value)"
+              class="rounded-md border px-25 py-15 text-xs font-semibold transition-colors cursor-pointer"
+              [class.border-primary]="reliabilityFilter() === pill.value"
+              [class.bg-primary]="reliabilityFilter() === pill.value"
+              [class.text-white]="reliabilityFilter() === pill.value"
+              [class.border-subtle]="reliabilityFilter() !== pill.value"
+              [class.bg-subtle]="reliabilityFilter() !== pill.value"
+              [class.text-body]="reliabilityFilter() !== pill.value"
+            >
+              {{ pill.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        @if (isOwner()) {
+          <label
+            class="flex items-center gap-2 rounded-md border border-subtle bg-subtle px-3 py-15 text-xs font-semibold text-main-color cursor-pointer"
+          >
+            <input
+              type="checkbox"
+              [checked]="includeDeleted()"
+              (change)="onIncludeDeletedToggle($event)"
+              class="accent-primary"
+            />
+            <span>Include Suspended / Deactivated</span>
+          </label>
+        }
+
+        @if (canManageVendors()) {
+          <button
+            type="button"
+            (click)="openCreateVendorModal()"
+            class="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover-bg-primary-hover cursor-pointer"
+          >
+            + Register Vendor
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (actionError()) {
+      <div class="mb-4">
+        <app-alert-banner tone="danger" [message]="actionError()" />
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="py-8 text-center text-sm text-muted">Loading vendor directory...</p>
+    } @else if (filteredVendors().length === 0) {
+      <p class="py-8 text-center text-sm text-muted">
+        No vendors match the current filter criteria.
+      </p>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b-2 border-card-color bg-table-head text-13 font-bold text-main-color">
+              <th class="px-3 py-3">Vendor Partner</th>
+              <th class="px-3 py-3">GSTIN</th>
+              <th class="px-3 py-3">Phone</th>
+              <th class="px-3 py-3">Profile Status</th>
+              <th class="px-3 py-3">Reliability &amp; Metrics</th>
+              @if (canManageVendors() || isOwner()) {
+                <th class="px-3 py-3 text-right">Actions</th>
+              }
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-subtle">
+            @for (vendor of filteredVendors(); track vendor.vendorId) {
+              <tr class="hover-bg-subtle" [class.opacity-75]="vendor.deleted">
+                <td class="px-3 py-3">
+                  <div class="font-bold text-main-color">{{ vendor.legalName }}</div>
+                  <div class="text-xs text-muted">
+                    {{ vendor.contactPerson || 'No contact listed' }} &bull; {{ vendor.paymentTerms }}
+                  </div>
+                  @if (vendor.deleted && vendor.deletedAt) {
+                    <div class="mt-1 text-11 font-medium text-danger">
+                      Suspended on {{ vendor.deletedAt | date : 'mediumDate' }}
+                    </div>
+                  }
+                </td>
+                <td class="px-3 py-3 font-mono text-xs font-semibold text-main-color">
+                  {{ vendor.gstin }}
+                </td>
+                <td class="tabular-money px-3 py-3 text-xs text-body">
+                  {{ vendor.phone }}
+                </td>
+                <td class="px-3 py-3">
+                  <app-status-badge
+                    [status]="vendor.deleted ? 'SUSPENDED' : vendor.active ? 'ACTIVE' : 'INACTIVE'"
+                  />
+                </td>
+                <td class="min-w-240 px-3 py-3">
+                  @if (vendor.reliability; as rel) {
+                    <div class="space-y-15">
+                      <div class="flex items-center justify-between gap-2">
+                        <app-status-badge [status]="rel.reliabilityStatus" />
+                        <span class="text-11 text-muted">
+                          {{ rel.deliveredOrders }} GRN(s)
+                        </span>
+                      </div>
+                      <app-metric-bar
+                        label="On-Time"
+                        [value]="rel.onTimeRatePct"
+                        [max]="100"
+                        [displayValue]="rel.onTimeRatePct.toFixed(1) + '%'"
+                        [tone]="rel.onTimeRatePct >= 80 ? 'primary' : 'danger'"
+                      />
+                      <app-metric-bar
+                        label="Defect"
+                        [value]="rel.defectRatePct"
+                        [max]="100"
+                        [displayValue]="rel.defectRatePct.toFixed(1) + '%'"
+                        [tone]="rel.defectRatePct <= 5 ? 'accent' : 'danger'"
+                      />
+                    </div>
+                  } @else {
+                    <app-status-badge status="NEW_VENDOR" />
+                  }
+                </td>
+                @if (canManageVendors() || isOwner()) {
+                  <td class="px-3 py-3 text-right">
+                    <div class="inline-flex flex-wrap items-center justify-end gap-15">
+                      @if (canManageVendors() && !vendor.deleted) {
+                        <button
+                          type="button"
+                          (click)="openEditVendorModal(vendor)"
+                          class="rounded border border-slate-300 bg-slate-100 px-25 py-1 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                      }
+                      @if (isOwner() && !vendor.deleted && vendor.active) {
+                        <button
+                          type="button"
+                          (click)="requestSuspendVendor(vendor)"
+                          class="rounded border border-danger bg-danger-soft px-25 py-1 text-xs font-semibold text-danger hover-bg-danger cursor-pointer"
+                        >
+                          Suspend
+                        </button>
+                      }
+                      @if (isOwner() && (vendor.deleted || !vendor.active)) {
+                        <button
+                          type="button"
+                          (click)="reactivateVendor(vendor)"
+                          class="rounded border border-primary bg-main px-25 py-1 text-xs font-semibold text-primary hover-bg-primary-light cursor-pointer"
+                        >
+                          Reactivate
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- CREATE / EDIT VENDOR MODAL -->
+  <app-modal
+    [open]="vendorModalOpen()"
+    size="md"
+    [title]="editingVendor() ? 'Edit Supplier Profile' : 'Register New Sports Supplier'"
+    [ariaLabel]="editingVendor() ? 'Edit Vendor' : 'Register Vendor'"
+    closeAriaLabel="Close vendor modal"
+    (closed)="closeVendorModal()"
+  >
+    @if (modalError()) {
+      <div class="mb-4">
+        <app-alert-banner tone="danger" [message]="modalError()" />
+      </div>
+    }
+
+    <form [formGroup]="vendorForm" (ngSubmit)="submitVendorForm()" class="space-y-4">
+          <div class="grid grid-cols-1 gap-4 sm-grid-2">
+            <div class="sm-span-2">
+              <label for="vendor-legal-name" class="mb-1 block text-xs font-semibold text-main-color">
+                Legal Name
+              </label>
+              <input
+                id="vendor-legal-name"
+                type="text"
+                formControlName="legalName"
+                placeholder="e.g. Supplier Legal Name Pvt. Ltd."
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+
+            <div>
+              <label for="vendor-gstin" class="mb-1 block text-xs font-semibold text-main-color">
+                15-Char Indian GSTIN
+              </label>
+              <input
+                id="vendor-gstin"
+                type="text"
+                maxlength="15"
+                formControlName="gstin"
+                (input)="onGstinInput($event)"
+                placeholder="09AAACB2041D1ZM"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase text-body outline-none focus-border-primary"
+              />
+              @if (gstinInvalid) {
+                <p class="mt-1 text-11 font-medium text-danger">
+                  Must match 15-character Indian GSTIN format.
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="vendor-phone" class="mb-1 block text-xs font-semibold text-main-color">
+                10-Digit Indian Mobile
+              </label>
+              <input
+                id="vendor-phone"
+                type="text"
+                maxlength="10"
+                formControlName="phone"
+                placeholder="9811223344"
+                class="tabular-money w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+              @if (phoneInvalid) {
+                <p class="mt-1 text-11 font-medium text-danger">
+                  Must be 10 digits starting with 6, 7, 8, or 9.
+                </p>
+              }
+            </div>
+
+            <div>
+              <label for="vendor-contact" class="mb-1 block text-xs font-semibold text-main-color">
+                Contact Person
+              </label>
+              <input
+                id="vendor-contact"
+                type="text"
+                formControlName="contactPerson"
+                placeholder="e.g. Rakesh Sharma"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+
+            <div>
+              <label for="vendor-email" class="mb-1 block text-xs font-semibold text-main-color">
+                Email (Optional)
+              </label>
+              <input
+                id="vendor-email"
+                type="email"
+                formControlName="email"
+                placeholder="orders@vendor.in"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+
+            <div class="sm-span-2">
+              <label for="vendor-terms" class="mb-1 block text-xs font-semibold text-main-color">
+                Payment Terms
+              </label>
+              <select
+                id="vendor-terms"
+                formControlName="paymentTerms"
+                class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              >
+                <option value="Net 15 Days">Net 15 Days</option>
+                <option value="Net 30 Days">Net 30 Days</option>
+                <option value="100% Advance">100% Advance</option>
+                <option value="50% Advance, 50% on Delivery">50% Advance, 50% on Delivery</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-25 border-t border-subtle pt-4">
+            <button
+              type="button"
+              (click)="closeVendorModal()"
+              class="rounded-md border border-subtle bg-slate-100 px-4 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              [disabled]="saving()"
+              class="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover disabled-opacity-60 cursor-pointer"
+            >
+              {{ saving() ? 'Saving...' : editingVendor() ? 'Save Changes' : 'Create Vendor' }}
+            </button>
+          </div>
+        </form>
+  </app-modal>
+
+  <!-- OWNER-ONLY SUSPEND CONFIRMATION MODAL -->
+  <app-modal
+    [open]="suspendCandidate() !== null"
+    size="sm"
+    tone="danger"
+    title="Suspend / Deactivate Supplier"
+    ariaLabel="Confirm Vendor Suspension"
+    (closed)="closeSuspendDialog()"
+  >
+    @if (suspendCandidate(); as target) {
+      <div class="space-y-4">
+        <p class="text-sm leading-relaxed text-body">
+          Suspending <strong>{{ target.legalName }}</strong> (<span class="font-mono">{{ target.gstin }}</span>) marks the supplier inactive so it cannot be selected for new quotes or Purchase Orders. Historical POs, GRNs, and analytics remain intact.
+        </p>
+
+        @if (suspendError()) {
+          <app-alert-banner tone="danger" [message]="suspendError()" />
+        }
+
+        <div class="flex justify-end gap-25 border-t border-subtle pt-4">
+          <button
+            type="button"
+            (click)="closeSuspendDialog()"
+            class="rounded-md border border-subtle bg-slate-100 px-4 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            [disabled]="suspending()"
+            (click)="confirmSuspendVendor()"
+            class="rounded-md bg-danger-border px-4 py-2 text-xs font-semibold text-white hover-opacity-90 disabled-opacity-60 cursor-pointer"
+          >
+            {{ suspending() ? 'Suspending...' : 'Confirm Suspend' }}
+          </button>
+        </div>
+      </div>
+    }
+  </app-modal>
+</div>

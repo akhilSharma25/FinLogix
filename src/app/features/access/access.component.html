@@ -1,0 +1,368 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Access Control & Staff Directory"
+    [showRoles]="false"
+    [hasCustomBadges]="true"
+  >
+    <ng-container header-badges>
+      <span class="rounded bg-sidebar-hover px-25 py-1 text-xs font-semibold text-on-dark">
+        Shop Owner (Level 1)
+      </span>
+      <span class="rounded bg-primary-light px-25 py-1 text-xs font-semibold text-primary-dark">
+        Single-Shop Multi-Role RBAC
+      </span>
+    </ng-container>
+
+    <ng-container header-actions>
+      @if (canManageUsers()) {
+        <button
+          type="button"
+          (click)="openCreateUserModal()"
+          class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover-bg-primary-hover cursor-pointer"
+        >
+          + Create New User
+        </button>
+      }
+    </ng-container>
+  </app-page-header>
+
+  <!-- KPI Summary -->
+  <div class="grid grid-cols-1 gap-4 sm-grid-2 lg-grid-4">
+    <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">Total Staff</span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-main-color">
+        {{ users().length }}
+      </div>
+    </div>
+    <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">Active Accounts</span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-success">
+        {{ activeUsersCount() }}
+      </div>
+    </div>
+    <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+        Level 1 &amp; Level 2 (Governance)
+      </span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-primary">
+        {{ seniorStaffCount() }}
+      </div>
+    </div>
+    <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">Inactive / Suspended</span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-danger">
+        {{ inactiveUsersCount() }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters & Staff Table -->
+    <section class="rounded-lg border border-card-color bg-card p-5 shadow-card">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-subtle pb-4">
+        <div class="flex flex-1 flex-wrap items-center gap-3">
+          <input
+            type="search"
+            [value]="searchQuery()"
+            (input)="onSearchChange($event)"
+            placeholder="Search by full name or email..."
+            aria-label="Search staff by name or email"
+            class="w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary focus-ring-primary"
+          />
+
+          <!-- Status Filter Pills -->
+          <div class="flex items-center gap-15" role="group" aria-label="Filter by user status">
+            @for (pill of statusPills; track pill.value) {
+              <button
+                type="button"
+                (click)="statusFilter.set(pill.value)"
+                class="rounded-md border px-3 py-15 text-xs font-semibold transition-colors cursor-pointer"
+                [class.border-primary]="statusFilter() === pill.value"
+                [class.bg-primary]="statusFilter() === pill.value"
+                [class.text-white]="statusFilter() === pill.value"
+                [class.border-subtle]="statusFilter() !== pill.value"
+                [class.bg-subtle]="statusFilter() !== pill.value"
+                [class.text-body]="statusFilter() !== pill.value"
+              >
+                {{ pill.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Role Filter Pills -->
+        <div class="flex flex-wrap items-center gap-15" role="group" aria-label="Filter by role">
+          <button
+            type="button"
+            (click)="roleFilter.set('ALL')"
+            class="rounded-md border px-25 py-1 text-xs font-semibold transition-colors cursor-pointer"
+            [class.border-primary]="roleFilter() === 'ALL'"
+            [class.bg-primary-light]="roleFilter() === 'ALL'"
+            [class.text-main-color]="roleFilter() === 'ALL'"
+            [class.border-subtle]="roleFilter() !== 'ALL'"
+            [class.text-muted]="roleFilter() !== 'ALL'"
+          >
+            All Roles
+          </button>
+          @for (role of roles(); track role.roleCode) {
+            <button
+              type="button"
+              (click)="roleFilter.set(role.roleCode)"
+              class="rounded-md border px-25 py-1 text-xs font-semibold transition-colors cursor-pointer"
+              [class.border-primary]="roleFilter() === role.roleCode"
+              [class.bg-primary-light]="roleFilter() === role.roleCode"
+              [class.text-main-color]="roleFilter() === role.roleCode"
+              [class.border-subtle]="roleFilter() !== role.roleCode"
+              [class.text-muted]="roleFilter() !== role.roleCode"
+            >
+              {{ role.displayName }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (usersLoading()) {
+        <p class="py-8 text-center text-sm text-muted">Loading shop staff roster...</p>
+      } @else if (filteredUsers().length === 0) {
+        <p class="py-8 text-center text-sm text-muted">
+          No staff accounts match the active search or filter criteria.
+        </p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b-2 border-card-color bg-table-head text-13 font-bold text-main-color">
+                <th class="px-35 py-3">Full Name</th>
+                <th class="px-35 py-3">Email</th>
+                <th class="px-35 py-3">Phone</th>
+                <th class="px-35 py-3">Role(s)</th>
+                <th class="px-35 py-3">Status</th>
+                <th class="px-35 py-3">Created</th>
+                @if (canManageUsers()) {
+                  <th class="px-35 py-3 text-right">Actions</th>
+                }
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-subtle">
+              @for (user of filteredUsers(); track user.userId) {
+                <tr class="hover-bg-subtle">
+                  <td class="px-35 py-3 font-semibold text-main-color">
+                    {{ user.fullName }}
+                    @if (user.userId === authStore.currentUserId()) {
+                      <span class="ml-15 rounded bg-primary-light px-15 py-05 text-10 font-bold text-primary-dark">
+                        You
+                      </span>
+                    }
+                  </td>
+                  <td class="px-35 py-3 text-body">{{ user.email }}</td>
+                  <td class="tabular-money px-35 py-3 text-muted">{{ user.phone || '—' }}</td>
+                  <td class="px-35 py-3">
+                    <div class="flex flex-wrap gap-1">
+                      @for (name of user.roleDisplayNames; track name) {
+                        <span class="rounded bg-primary-light px-2 py-05 text-xs font-semibold text-primary-dark">
+                          {{ name }}
+                        </span>
+                      }
+                    </div>
+                  </td>
+                  <td class="px-35 py-3">
+                    <app-status-badge [status]="user.status" />
+                  </td>
+                  <td class="px-35 py-3 text-xs text-muted">
+                    {{ user.createdAt | date : 'mediumDate' }}
+                  </td>
+                  @if (canManageUsers()) {
+                    <td class="px-35 py-3 text-right">
+                      <div class="inline-flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          (click)="openEditUserModal(user)"
+                          class="rounded border border-slate-300 bg-slate-100 px-25 py-1 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
+                        >
+                          Edit
+                        </button>
+
+                        @if (user.status !== 'REVOKED') {
+                          @if (confirmingStatusUserId() === user.userId) {
+                            <button
+                              type="button"
+                              (click)="confirmToggleStatus(user)"
+                              class="rounded border border-danger bg-danger-border px-25 py-1 text-xs font-semibold text-white cursor-pointer"
+                            >
+                              Confirm {{ user.status === 'ACTIVE' ? 'Suspend' : 'Activate' }}
+                            </button>
+                            <button
+                              type="button"
+                              (click)="confirmingStatusUserId.set(null)"
+                              class="rounded border border-subtle bg-white px-2 py-1 text-xs font-semibold text-muted cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          } @else {
+                            <button
+                              type="button"
+                              [disabled]="user.userId === authStore.currentUserId() && user.status === 'ACTIVE'"
+                              [title]="
+                                user.userId === authStore.currentUserId() && user.status === 'ACTIVE'
+                                  ? 'You cannot deactivate your own active session'
+                                  : ''
+                              "
+                              (click)="requestToggleStatus(user)"
+                              class="rounded border px-25 py-1 text-xs font-semibold transition-colors disabled-not-allowed disabled-opacity-45 cursor-pointer"
+                              [class.border-danger]="user.status === 'ACTIVE'"
+                              [class.bg-danger-soft]="user.status === 'ACTIVE'"
+                              [class.text-danger]="user.status === 'ACTIVE'"
+                              [class.border-primary]="user.status !== 'ACTIVE'"
+                              [class.bg-main]="user.status !== 'ACTIVE'"
+                              [class.text-primary]="user.status !== 'ACTIVE'"
+                            >
+                              {{ user.status === 'ACTIVE' ? 'Suspend' : 'Activate' }}
+                            </button>
+                          }
+                        }
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+  <!-- CREATE / EDIT USER MODAL -->
+  <app-modal
+    [open]="userModalOpen()"
+    size="md"
+    [title]="editingUser() ? 'Edit Staff Member' : 'Create Shop Staff Account'"
+    subtitle="Single-Shop Role-Based Access Control Assignment"
+    [ariaLabel]="editingUser() ? 'Edit Staff User' : 'Create Staff User'"
+    (closed)="closeUserModal()"
+  >
+    @if (userModalError()) {
+      <div class="mb-4">
+        <app-alert-banner tone="danger" [message]="userModalError()" />
+      </div>
+    }
+
+    <form [formGroup]="userForm" (ngSubmit)="submitUserForm()" class="space-y-4">
+          <div class="grid grid-cols-1 gap-4 sm-grid-2">
+            <div>
+              <label for="user-full-name" class="mb-1 block text-xs font-semibold text-main-color">
+                Full Name
+              </label>
+              <input
+                id="user-full-name"
+                type="text"
+                formControlName="fullName"
+                placeholder="e.g. Neha Kapoor"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+
+            <div>
+              <label for="user-email" class="mb-1 block text-xs font-semibold text-main-color">
+                Corporate Email
+              </label>
+              <input
+                id="user-email"
+                type="email"
+                formControlName="email"
+                placeholder="e.g. neha@victorysports.in"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+
+            <div>
+              <label for="user-phone" class="mb-1 block text-xs font-semibold text-main-color">
+                Indian Mobile (10 digits)
+              </label>
+              <input
+                id="user-phone"
+                type="text"
+                maxlength="10"
+                formControlName="phone"
+                placeholder="9876543210"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+
+            <div>
+              <label for="user-password" class="mb-1 block text-xs font-semibold text-main-color">
+                {{ editingUser() ? 'New Password (Optional)' : 'Initial Password' }}
+              </label>
+              <input
+                id="user-password"
+                type="password"
+                formControlName="rawPassword"
+                [placeholder]="editingUser() ? 'Leave blank to keep existing' : 'Min 8 characters'"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+
+            @if (editingUser()) {
+              <div>
+                <label for="user-status" class="mb-1 block text-xs font-semibold text-main-color">
+                  Account Status
+                </label>
+                <select
+                  id="user-status"
+                  formControlName="status"
+                  class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+                >
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="SUSPENDED">SUSPENDED</option>
+                  <option value="REVOKED">REVOKED</option>
+                </select>
+              </div>
+            }
+          </div>
+
+          <!-- Role Selection -->
+          <div class="rounded-md border border-subtle bg-subtle p-35">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-xs font-bold text-main-color">Assigned Roles (Select 1 or more)</span>
+              <span class="text-11 text-muted">Multi-role union permissions</span>
+            </div>
+            <div class="grid grid-cols-1 gap-2 sm-grid-2">
+              @for (role of roles(); track role.roleCode) {
+                <label
+                  class="flex items-center gap-2 rounded border border-subtle bg-white px-3 py-2 text-xs font-medium text-body cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    [checked]="isRoleSelected(role.roleCode)"
+                    (change)="toggleRoleSelection(role.roleCode)"
+                    class="accent-primary"
+                  />
+                  <span>{{ role.displayName }} (L{{ role.authorityLevel }})</span>
+                </label>
+              }
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-25 border-t border-subtle pt-4">
+            <button
+              type="button"
+              (click)="closeUserModal()"
+              class="rounded-md border border-subtle bg-slate-100 px-4 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              [disabled]="userSaving()"
+              class="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover disabled-opacity-60 cursor-pointer"
+            >
+              {{
+                userSaving()
+                  ? 'Saving...'
+                  : editingUser()
+                    ? 'Save Changes'
+                    : 'Create User'
+              }}
+            </button>
+          </div>
+        </form>
+  </app-modal>
+</div>

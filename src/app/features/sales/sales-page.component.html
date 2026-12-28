@@ -1,0 +1,244 @@
+<div class="space-y-6">
+  <app-page-header title="Sales Orders, B2B Credit & Customer Directory">
+    <ng-container header-actions>
+      <button
+        type="button"
+        (click)="reloadAll()"
+        class="rounded-md border border-subtle bg-slate-100 px-35 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
+      >
+        Refresh Sales
+      </button>
+      <a
+        routerLink="/sales/new/customer"
+        class="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover"
+      >
+        + Start New Sale
+      </a>
+    </ng-container>
+  </app-page-header>
+
+  @if (activeView() !== 'hub') {
+    <div>
+      <a
+        routerLink="/sales"
+        class="inline-flex items-center gap-15 text-xs font-semibold text-primary hover-underline"
+      >
+        &larr; Back to Sales Hub
+      </a>
+    </div>
+  }
+
+  <!-- HUB VIEW (/sales) -->
+  @if (activeView() === 'hub') {
+    <!-- KPI Overview Cards -->
+    <div class="grid grid-cols-1 gap-4 sm-grid-2 lg-grid-4">
+      <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+        <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+          Ready to Complete
+        </span>
+        <div class="tabular-money mt-1 text-2xl font-extrabold text-primary">
+          {{ readyToCompleteCount() }}
+        </div>
+        <span class="text-xs text-muted">Auto / Owner approved orders</span>
+      </div>
+
+      <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+        <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+          Awaiting Discount Approval
+        </span>
+        <div class="tabular-money mt-1 text-2xl font-extrabold text-warn">
+          {{ pendingApprovalCount() }}
+        </div>
+        <span class="text-xs text-muted">Discount cap exceeded</span>
+      </div>
+
+      <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+        <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+          Completed Sales Value
+        </span>
+        <div class="tabular-money mt-1 text-2xl font-extrabold text-main-color">
+          {{ completedSalesValue() | inrCurrency }}
+        </div>
+        <span class="text-xs text-muted">Stock deducted &amp; billed</span>
+      </div>
+
+      <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+        <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+          Policy Discount Cap &bull; Accounts
+        </span>
+        <div class="tabular-money mt-1 text-2xl font-extrabold text-main-color">
+          {{ (policy()?.maxDiscountPct ?? 0).toFixed(1) }}% Cap
+        </div>
+        <span class="text-xs text-muted">{{ activeCustomerCount() }} active customers</span>
+      </div>
+    </div>
+
+    <!-- 3 Hub Service Cards -->
+    <div class="grid grid-cols-1 gap-5 lg-grid-3">
+      <div class="flex flex-col justify-between rounded-lg border border-card-color bg-card p-6 shadow-card">
+        <div>
+          <div class="mb-3 flex items-center justify-between border-b border-subtle pb-3">
+            <h2 class="text-lg font-bold text-main-color">New Customer Sale</h2>
+            <span class="rounded bg-primary-light px-25 py-05 text-xs font-semibold text-primary-dark">
+              3-Step Wizard
+            </span>
+          </div>
+          <p class="text-sm leading-relaxed text-muted">
+            Step 1: Choose or register customer &rarr; Step 2: Select sports catalog SKUs &rarr; Step 3: Set delivery mode &amp; policy discount check.
+          </p>
+        </div>
+        <div class="mt-5 flex justify-end">
+          <a
+            routerLink="/sales/new/customer"
+            class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover"
+          >
+            Start New Sale &rarr;
+          </a>
+        </div>
+      </div>
+
+      <div class="flex flex-col justify-between rounded-lg border border-card-color bg-card p-6 shadow-card">
+        <div>
+          <div class="mb-3 flex items-center justify-between border-b border-subtle pb-3">
+            <h2 class="text-lg font-bold text-main-color">Sales Orders &amp; Customers</h2>
+            <app-status-badge
+              [status]="readyToCompleteCount() > 0 ? 'AUTO_APPROVED' : 'ACTIVE'"
+              [label]="salesOrders().length + ' Order(s)'"
+            />
+          </div>
+          <p class="text-sm leading-relaxed text-muted">
+            Track commercial quotations, complete approved sales with atomic stock deduction, and manage B2B credit accounts.
+          </p>
+        </div>
+        <div class="mt-5 flex justify-end">
+          <a
+            routerLink="/sales/orders"
+            class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover"
+          >
+            Open Orders &amp; Directory &rarr;
+          </a>
+        </div>
+      </div>
+
+      <div class="flex flex-col justify-between rounded-lg border border-card-color bg-card p-6 shadow-card">
+        <div>
+          <div class="mb-3 flex items-center justify-between border-b border-subtle pb-3">
+            <h2 class="text-lg font-bold text-main-color">Godown Stock Availability</h2>
+            <span class="rounded bg-primary-light px-25 py-05 text-xs font-semibold text-primary-dark">
+              {{ inStockCount() }} In Stock
+            </span>
+          </div>
+          <p class="text-sm leading-relaxed text-muted">
+            Look up real-time sellable unit balances and catalog pricing before quoting B2B or Walk-In buyers (landed cost masked for Sales Officers).
+          </p>
+        </div>
+        <div class="mt-5 flex justify-end">
+          <a
+            routerLink="/sales/stock"
+            class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover"
+          >
+            Check Stock Levels &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ORDERS & CUSTOMER DIRECTORY (/sales/orders) -->
+  @if (activeView() === 'orders') {
+    <div class="space-y-6">
+      <app-sales-orders-tab
+        [salesOrders]="salesOrders()"
+        [customers]="customers()"
+        [products]="products()"
+        [policy]="policy()"
+        [loading]="loading()"
+        (ordersChanged)="onOrdersChanged()"
+      />
+
+      <div class="border-t border-card-color pt-6">
+        <h2 class="mb-4 text-xl font-bold text-main-color">
+          Customer Accounts &amp; B2B Credit Directory
+        </h2>
+        <app-customers-tab
+          [customers]="customers()"
+          [salesOrders]="salesOrders()"
+          [includeDeleted]="includeDeletedCustomers()"
+          [loading]="loading()"
+          (includeDeletedChange)="onIncludeDeletedChange($event)"
+          (customersChanged)="reloadCustomers()"
+        />
+      </div>
+    </div>
+  }
+
+  <!-- STOCK LOOKUP (/sales/stock) -->
+  @if (activeView() === 'stock') {
+    <section class="rounded-lg border border-card-color bg-card p-5 shadow-card space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-subtle pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-main-color">
+            Real-Time Godown Stock Availability Lookup
+          </h2>
+          <p class="text-xs text-muted">
+            Live sellable stock counts and catalog selling prices. Internal landed costs are never exposed to Sales Officers.
+          </p>
+        </div>
+        <input
+          type="search"
+          [value]="stockQuery()"
+          (input)="onStockSearch($event)"
+          placeholder="Search SKU, name, or category..."
+          class="w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+        />
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b-2 border-card-color bg-table-head text-13 font-bold text-main-color">
+              <th class="px-3 py-3">SKU</th>
+              <th class="px-3 py-3">Product Name</th>
+              <th class="px-3 py-3">Category</th>
+              <th class="px-3 py-3 text-right">Available Qty</th>
+              <th class="px-3 py-3 text-right">Selling Price</th>
+              <th class="px-3 py-3">Availability</th>
+              <th class="px-3 py-3 text-right">Quick Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-subtle">
+            @for (p of filteredStockProducts(); track p.productId) {
+              <tr class="hover-bg-subtle">
+                <td class="px-3 py-3 font-mono text-xs font-bold text-main-color">{{ p.skuCode }}</td>
+                <td class="px-3 py-3 font-semibold text-main-color">{{ p.productName }}</td>
+                <td class="px-3 py-3 text-body">{{ p.sportCategory }}</td>
+                <td class="tabular-money px-3 py-3 text-right font-bold text-main-color">
+                  {{ p.availableQty }} {{ p.unitOfMeasure }}
+                </td>
+                <td class="tabular-money px-3 py-3 text-right font-bold text-main-color">
+                  {{ p.sellingPrice | inrCurrency }}
+                </td>
+                <td class="px-3 py-3">
+                  <app-status-badge
+                    [status]="p.availableQty <= 0 ? 'INACTIVE' : p.availableQty <= p.safetyBuffer ? 'PENDING' : 'ACTIVE'"
+                    [label]="p.availableQty <= 0 ? 'Out of Stock' : p.availableQty <= p.safetyBuffer ? 'Low Stock' : 'In Stock'"
+                  />
+                </td>
+                <td class="px-3 py-3 text-right">
+                  <button
+                    type="button"
+                    [disabled]="p.availableQty <= 0"
+                    (click)="quickAddToDraftAndStartSale(p)"
+                    class="rounded bg-primary px-3 py-1 text-xs font-semibold text-white hover-bg-primary-hover disabled-not-allowed disabled-opacity-45 cursor-pointer"
+                  >
+                    Add to Quote
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

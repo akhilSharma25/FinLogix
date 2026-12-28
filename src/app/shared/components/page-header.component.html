@@ -1,0 +1,23 @@
+<div class="page-header">
+  <div class="page-header-main">
+    <ng-content select="[header-top]" />
+    <h1 class="page-title">{{ title() }}</h1>
+    @if (subtitle()) {
+      <p class="page-subtitle">{{ subtitle() }}</p>
+    }
+    @if (showRoles() || hasCustomBadges()) {
+      <div class="page-badges">
+        @if (showRoles()) {
+          @for (roleName of authStore.roleDisplayNames(); track roleName) {
+            <span class="role-chip">{{ roleName }}</span>
+          }
+        }
+        <ng-content select="[header-badges]" />
+      </div>
+    }
+  </div>
+
+  <div class="page-actions">
+    <ng-content select="[header-actions]" />
+  </div>
+</div>

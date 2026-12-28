@@ -1,0 +1,857 @@
+<div class="mx-auto w-full max-w-7xl space-y-6">
+  <app-page-header
+    title="Finance, Accounting & Policy Guardrails"
+    subtitle="Triage price spikes, run supply chain margin shock tests, and tune shop-wide financial limits."
+  >
+    <button
+      header-actions
+      type="button"
+      (click)="reloadAll()"
+      class="rounded-md border border-subtle bg-slate-100 px-35 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
+    >
+      Refresh Finance Data
+    </button>
+  </app-page-header>
+
+  <!-- Balanced KPI Summary Strip (4 Cards) -->
+  <div class="grid grid-cols-1 gap-4 sm-grid-2 lg-grid-4">
+    <div class="rounded-xl border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+        Price Spike Alerts
+      </span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-danger">
+        {{ countActiveByType('PRICE_SPIKE_ALERT') }}
+      </div>
+      <span class="text-xs text-muted">Requires margin review / reprice</span>
+    </div>
+
+    <div class="rounded-xl border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+        Low Stock Alerts
+      </span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-warn">
+        {{ countActiveByType('LOW_STOCK_ALERT') }}
+      </div>
+      <span class="text-xs text-muted">SKUs below reorder point</span>
+    </div>
+
+    <div class="rounded-xl border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+        Vendor Quality Alerts
+      </span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-danger">
+        {{ countActiveByType('VENDOR_QUALITY_ALERT') }}
+      </div>
+      <span class="text-xs text-muted">Damaged GRN / High-Risk delays</span>
+    </div>
+
+    <div class="rounded-xl border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+        Policy Guardrails
+      </span>
+      @if (policy(); as pol) {
+        <div class="tabular-money mt-1 text-xl font-extrabold text-main-color">
+          {{ pol.poApprovalLimit | inrCurrency }} PO Limit
+        </div>
+        <span class="text-xs text-muted">
+          Max Discount {{ pol.maxDiscountPct.toFixed(1) }}% &bull; Margin &ge;
+          {{ pol.minAcceptableMarginPct.toFixed(1) }}%
+        </span>
+      } @else {
+        <div class="tabular-money mt-1 text-2xl font-extrabold text-main-color">
+          {{ countActiveByType('MARGIN_EROSION_ALERT') }}
+        </div>
+        <span class="text-xs text-muted">Margin erosion warnings</span>
+      }
+    </div>
+  </div>
+
+  <!-- Horizontal Section Navigation Tabs -->
+  <div
+    role="tablist"
+    aria-label="Finance workspace sections"
+    class="flex flex-wrap items-center gap-2 border-b border-card-color pb-3"
+  >
+    @for (tab of financeTabs; track tab.value) {
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === tab.value"
+        (click)="activeTab.set(tab.value)"
+        class="inline-flex items-center gap-15 rounded-lg border px-35 py-2 text-xs font-semibold transition-colors cursor-pointer"
+        [class.border-primary]="activeTab() === tab.value"
+        [class.bg-primary]="activeTab() === tab.value"
+        [class.text-white]="activeTab() === tab.value"
+        [class.border-subtle]="activeTab() !== tab.value"
+        [class.bg-card]="activeTab() !== tab.value"
+        [class.text-body]="activeTab() !== tab.value"
+        [class.hover-bg-subtle]="activeTab() !== tab.value"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  <!-- Section 1: Financial Alerts & Repricing -->
+  @if (activeTab() === 'ALL' || activeTab() === 'ALERTS') {
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-main-color">
+            Financial Alerts &amp; Price Spike Margin Protection ({{ alerts().length }})
+          </h2>
+          <p class="text-xs text-muted">
+            Reprice affected products or acknowledge and resolve operational governance alerts.
+          </p>
+        </div>
+        <span
+          class="rounded-md bg-primary-light px-3 py-1 text-xs font-semibold text-primary-dark"
+        >
+          Margin Erosion Open: {{ countActiveByType('MARGIN_EROSION_ALERT') }}
+        </span>
+      </div>
+
+      <!-- Alert Filter Bar -->
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-card-color bg-card p-4 shadow-card"
+      >
+        <div
+          class="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter by alert type"
+        >
+          <span class="mr-1 text-xs font-bold uppercase tracking-wide text-muted">Type:</span>
+          @for (pill of alertTypePills; track pill.value) {
+            <button
+              type="button"
+              (click)="typeFilter.set(pill.value)"
+              class="rounded-md border px-25 py-15 text-xs font-semibold transition-colors cursor-pointer"
+              [class.border-primary]="typeFilter() === pill.value"
+              [class.bg-primary]="typeFilter() === pill.value"
+              [class.text-white]="typeFilter() === pill.value"
+              [class.border-subtle]="typeFilter() !== pill.value"
+              [class.bg-subtle]="typeFilter() !== pill.value"
+              [class.text-body]="typeFilter() !== pill.value"
+            >
+              {{ pill.label }}
+            </button>
+          }
+        </div>
+
+        <div
+          class="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter by alert status"
+        >
+          <span class="mr-1 text-xs font-bold uppercase tracking-wide text-muted">Status:</span>
+          @for (pill of alertStatusPills; track pill.value) {
+            <button
+              type="button"
+              (click)="changeStatusFilter(pill.value)"
+              class="rounded-md border px-25 py-15 text-xs font-semibold transition-colors cursor-pointer"
+              [class.border-primary]="statusFilter() === pill.value"
+              [class.bg-primary]="statusFilter() === pill.value"
+              [class.text-white]="statusFilter() === pill.value"
+              [class.border-subtle]="statusFilter() !== pill.value"
+              [class.bg-subtle]="statusFilter() !== pill.value"
+              [class.text-body]="statusFilter() !== pill.value"
+            >
+              {{ pill.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (loadingAlerts()) {
+        <div
+          class="rounded-xl border border-card-color bg-card p-8 text-center text-sm text-muted"
+        >
+          Loading financial alerts...
+        </div>
+      } @else if (filteredAlerts().length === 0) {
+        <div
+          class="rounded-xl border border-card-color bg-card p-8 text-center text-sm text-muted"
+        >
+          No financial alerts match the selected filters.
+        </div>
+      } @else {
+        <div class="space-y-3">
+          @for (alert of filteredAlerts(); track alert.alertId) {
+            <article
+              class="space-y-3 rounded-xl border border-card-color bg-card p-5 shadow-card"
+            >
+              <!-- Top Header Row: Badges Left, Timestamp Right -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <app-status-badge [status]="alert.status" />
+                  <app-status-badge [status]="alert.alertType" />
+                </div>
+                <span class="text-xs font-medium text-muted">
+                  {{ alert.createdAt | date: 'medium' }}
+                </span>
+              </div>
+
+              <!-- Middle Content: Title, Description, Comparison Chips -->
+              <div class="space-y-2">
+                <h3 class="break-words text-sm font-bold text-main-color">{{ alert.title }}</h3>
+                <p class="break-words text-xs leading-relaxed text-body">{{ alert.message }}</p>
+
+                @if (alert.productId || alert.oldValue !== null || alert.newValue !== null) {
+                  <div class="flex flex-wrap items-center gap-25 pt-1 text-xs">
+                    @if (alert.productId) {
+                      <span
+                        class="inline-flex items-center gap-15 rounded-md border border-subtle bg-subtle px-25 py-1 text-main-color"
+                      >
+                        <span class="text-muted">Product:</span>
+                        <strong class="font-semibold">{{
+                          productNameFor(alert.productId)
+                        }}</strong>
+                        @if (productSkuFor(alert.productId); as sku) {
+                          <span class="font-mono text-11 text-muted">({{ sku }})</span>
+                        }
+                      </span>
+                    }
+
+                    @if (alert.oldValue !== null || alert.newValue !== null) {
+                      <div
+                        class="inline-flex flex-wrap items-center gap-2 rounded-md border border-subtle bg-subtle px-25 py-1"
+                      >
+                        @if (alert.oldValue !== null) {
+                          <span class="tabular-money text-muted">
+                            Previous / Limit:
+                            <strong class="font-semibold text-main-color">
+                              @if (isCurrencyAlert(alert)) {
+                                {{ alert.oldValue | inrCurrency }}
+                              } @else {
+                                {{ formatMetricValue(alert, alert.oldValue) }}
+                              }
+                            </strong>
+                          </span>
+                        }
+                        @if (alert.oldValue !== null && alert.newValue !== null) {
+                          <span class="text-muted" aria-hidden="true">&rarr;</span>
+                        }
+                        @if (alert.newValue !== null) {
+                          <span class="tabular-money text-muted">
+                            Observed:
+                            <strong class="font-bold text-danger">
+                              @if (isCurrencyAlert(alert)) {
+                                {{ alert.newValue | inrCurrency }}
+                              } @else {
+                                {{ formatMetricValue(alert, alert.newValue) }}
+                              }
+                            </strong>
+                          </span>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Bottom Action Row -->
+              @if (alert.status !== 'RESOLVED') {
+                <div
+                  class="flex flex-row flex-wrap items-center justify-end gap-2 border-t border-subtle pt-3"
+                >
+                  @if (alert.status === 'OPEN') {
+                    <button
+                      type="button"
+                      (click)="acknowledgeAlert(alert)"
+                      class="inline-flex h-8 items-center rounded-md border border-subtle bg-slate-100 px-3 py-15 text-xs font-semibold text-body whitespace-nowrap hover-bg-slate-200 cursor-pointer"
+                    >
+                      Acknowledge
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    (click)="resolveAlert(alert)"
+                    class="inline-flex h-8 items-center rounded-md border border-primary bg-main px-3 py-15 text-xs font-semibold text-primary whitespace-nowrap hover-bg-primary-light cursor-pointer"
+                  >
+                    Resolve Alert
+                  </button>
+                  @if (alert.alertType === 'PRICE_SPIKE_ALERT' && alert.productId) {
+                    <button
+                      type="button"
+                      (click)="openRepriceFromAlert(alert)"
+                      class="inline-flex h-8 items-center rounded-md bg-danger-border px-35 py-15 text-xs font-semibold text-white whitespace-nowrap hover-opacity-90 cursor-pointer"
+                    >
+                      Reprice &amp; Resolve Spike
+                    </button>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Section 2: Supply Chain Shock Simulator -->
+  @if (activeTab() === 'ALL' || activeTab() === 'SIMULATOR') {
+    <div class="grid grid-cols-1 items-start gap-6 lg-grid-12">
+      <!-- Left (5 cols): Simulator Form -->
+      <section
+        class="space-y-4 rounded-xl border border-card-color bg-card p-6 shadow-card lg-span-5"
+      >
+        <div>
+          <h2 class="text-lg font-bold text-main-color">Sports Supply Chain Shock Simulator</h2>
+          <p class="mt-1 text-xs leading-relaxed text-muted">
+            Model supplier price inflation and vendor defect rates (<code class="font-mono"
+              >&lt; 100%</code
+            >) to evaluate effective unit cost and margin-preserving selling price.
+          </p>
+        </div>
+
+        @if (simError()) {
+          <app-alert-banner tone="danger" [message]="simError()" />
+        }
+
+        <form [formGroup]="shockForm" (ngSubmit)="runShockSimulation()" class="space-y-4">
+          <div>
+            <label for="sim-product" class="mb-1 block text-xs font-semibold text-main-color">
+              Catalog Product (or Custom Baseline)
+            </label>
+            <select
+              id="sim-product"
+              formControlName="productId"
+              (change)="onSimProductChange()"
+              class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+            >
+              <option value="">Custom Baseline (Manual Cost &amp; Selling Price)</option>
+              @for (p of activeProducts(); track p.productId) {
+                <option [value]="p.productId">
+                  {{ p.productName }} ({{ p.skuCode }}) &bull; Sell:
+                  {{ p.sellingPrice | inrCurrency }}
+                </option>
+              }
+            </select>
+          </div>
+
+          @if (!shockForm.controls.productId.value) {
+            <div class="grid grid-cols-1 gap-3 sm-grid-2">
+              <div>
+                <label
+                  for="sim-base-cost"
+                  class="mb-1 block text-xs font-semibold text-main-color"
+                >
+                  Baseline Landed Cost (INR)
+                </label>
+                <input
+                  id="sim-base-cost"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  formControlName="currentLandedCost"
+                  class="tabular-money w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+                />
+              </div>
+              <div>
+                <label
+                  for="sim-base-sell"
+                  class="mb-1 block text-xs font-semibold text-main-color"
+                >
+                  Current Selling Price (INR)
+                </label>
+                <input
+                  id="sim-base-sell"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  formControlName="currentSellingPrice"
+                  class="tabular-money w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+                />
+              </div>
+            </div>
+          }
+
+          <div class="grid grid-cols-1 gap-3 sm-grid-2">
+            <div>
+              <label
+                for="sim-inflation"
+                class="mb-1 block text-xs font-semibold text-main-color"
+              >
+                Supplier Inflation (%)
+              </label>
+              <input
+                id="sim-inflation"
+                type="number"
+                min="0"
+                step="0.1"
+                formControlName="supplierInflationPct"
+                class="tabular-money w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+
+            <div>
+              <label for="sim-defect" class="mb-1 block text-xs font-semibold text-main-color">
+                Vendor Defect Rate (% &lt; 100)
+              </label>
+              <input
+                id="sim-defect"
+                type="number"
+                min="0"
+                step="0.1"
+                formControlName="vendorDefectPct"
+                class="tabular-money w-full rounded-md border bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+                [class.border-danger]="defectRateOutOfBounds()"
+                [class.border-slate-300]="!defectRateOutOfBounds()"
+              />
+              @if (defectRateOutOfBounds()) {
+                <p class="mt-1 text-11 font-semibold text-danger">
+                  Vendor defect rate must be strictly &lt; 100% (100% defect causes
+                  divide-by-zero).
+                </p>
+              }
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="simulating()"
+            class="w-full rounded-md bg-primary px-4 py-25 text-sm font-semibold text-white transition-colors hover-bg-primary-hover disabled-opacity-60 cursor-pointer"
+          >
+            {{ simulating() ? 'Simulating Stress Test...' : 'Run Simulation' }}
+          </button>
+        </form>
+      </section>
+
+      <!-- Right (7 cols): Results & Margin Impact Chart -->
+      <section class="rounded-xl border border-card-color bg-card p-6 shadow-card lg-span-7">
+        @if (shockResult(); as res) {
+          <div class="space-y-5">
+            <div
+              class="flex flex-wrap items-start justify-between gap-2 border-b border-subtle pb-3"
+            >
+              <div>
+                <h3 class="text-base font-bold text-main-color">
+                  Simulation Results &bull; {{ productNameFor(res.productId) || res.skuCode }}
+                </h3>
+                <p class="mt-05 text-xs text-muted">
+                  @if (res.skuCode) {
+                    <span class="font-mono">{{ res.skuCode }}</span> &bull;
+                  }
+                  Baseline Cost {{ res.currentLandedCost | inrCurrency }} &rarr; Current Sell
+                  {{ res.currentSellingPrice | inrCurrency }}
+                </p>
+              </div>
+            </div>
+
+            <!-- 2x2 Responsive KPI Grid -->
+            <div class="grid grid-cols-1 gap-4 sm-grid-2">
+              <div class="rounded-lg border border-subtle bg-subtle p-35">
+                <span class="text-11 font-semibold uppercase tracking-wide text-muted"
+                  >Inflated Cost</span
+                >
+                <div class="tabular-money mt-1 text-lg font-extrabold text-main-color">
+                  {{ res.inflatedCost | inrCurrency }}
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-subtle bg-subtle p-35">
+                <span class="text-11 font-semibold uppercase tracking-wide text-muted"
+                  >Effective Unit Cost</span
+                >
+                <div class="tabular-money mt-1 text-lg font-extrabold text-danger">
+                  {{ res.effectiveUnitCost | inrCurrency }}
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-subtle bg-subtle p-35">
+                <span class="text-11 font-semibold uppercase tracking-wide text-muted"
+                  >Eroded Margin</span
+                >
+                <div
+                  class="tabular-money mt-1 text-lg font-extrabold"
+                  [class.text-danger]="res.erodedMarginPct < 15"
+                  [class.text-primary]="res.erodedMarginPct >= 15"
+                >
+                  {{ res.erodedMarginPct.toFixed(2) }}%
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-card-color bg-main p-35">
+                <span class="text-11 font-semibold uppercase tracking-wide text-primary-dark">
+                  Recommended Selling Price
+                </span>
+                <div class="tabular-money mt-1 text-lg font-extrabold text-primary">
+                  {{ res.recommendedSellingPrice | inrCurrency }}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex w-full flex-col items-center">
+              <app-horizontal-bar-chart
+                class="w-full"
+                title="Unit Margin Impact Comparison"
+                subtitle="% Gross Margin"
+                ariaLabel="Baseline vs Shocked vs Post-Reprice margin comparison"
+                [max]="100"
+                [items]="marginChartBars()"
+              />
+            </div>
+
+            @if (res.productId) {
+              <div
+                class="flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4"
+              >
+                <span class="text-xs text-muted">
+                  Apply the margin-preserving selling price directly to the inventory catalog.
+                </span>
+                <button
+                  type="button"
+                  (click)="applyRecommendedPrice(res)"
+                  class="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover cursor-pointer"
+                >
+                  Apply Recommended Price
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <div
+            class="flex min-h-280 flex-col items-center justify-center text-center text-sm text-muted"
+          >
+            <p class="font-semibold text-main-color">No simulation executed yet</p>
+            <p class="mt-1 max-w-md text-xs leading-relaxed">
+              Select a catalog product or custom baseline on the left, enter supplier inflation
+              &amp; vendor defect %, and click Run Simulation.
+            </p>
+          </div>
+        }
+      </section>
+    </div>
+  }
+
+  <!-- Section 3: Shop-Wide Financial Policy Guardrails -->
+  @if (activeTab() === 'ALL' || activeTab() === 'POLICY') {
+    <section class="rounded-xl border border-card-color bg-card p-6 shadow-card">
+      <div
+        class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-subtle pb-4"
+      >
+        <div>
+          <h2 class="text-lg font-bold text-main-color">
+            Shop-Wide Financial &amp; Governance Policy Guardrails
+          </h2>
+          <p class="mt-05 text-xs text-muted">
+            All PO approval limits, sales discount caps, price-spike alerts, and vendor risk
+            ratings sync dynamically from this singleton configuration. Exact 0.00 thresholds
+            are valid.
+          </p>
+        </div>
+        @if (policy(); as p) {
+          <div class="text-right text-xs text-muted">
+            <div>Last updated: {{ p.updatedAt | date: 'medium' }}</div>
+          </div>
+        }
+      </div>
+
+      @if (policyError()) {
+        <div
+          role="alert"
+          class="mb-4 rounded-md border border-danger bg-danger-soft px-35 py-25 text-xs font-medium text-danger"
+        >
+          {{ policyError() }}
+        </div>
+      }
+
+      @if (policyLoading()) {
+        <p class="py-8 text-center text-sm text-muted">Loading shop policy...</p>
+      } @else {
+        <form [formGroup]="policyForm" (ngSubmit)="savePolicy()" class="space-y-5">
+          <!-- Shop Identity -->
+          <div class="grid grid-cols-1 gap-4 md-grid-3">
+            <div>
+              <label
+                for="policy-shop-name"
+                class="mb-1 block text-xs font-semibold text-main-color"
+              >
+                Shop Name
+              </label>
+              <input
+                id="policy-shop-name"
+                type="text"
+                formControlName="shopName"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+            <div>
+              <label
+                for="policy-gstin"
+                class="mb-1 block text-xs font-semibold text-main-color"
+              >
+                Shop GSTIN (15-char)
+              </label>
+              <input
+                id="policy-gstin"
+                type="text"
+                formControlName="shopGstin"
+                maxlength="15"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm uppercase text-body outline-none focus-border-primary"
+              />
+            </div>
+            <div>
+              <label
+                for="policy-currency"
+                class="mb-1 block text-xs font-semibold text-main-color"
+              >
+                Currency
+              </label>
+              <input
+                id="policy-currency"
+                type="text"
+                formControlName="currency"
+                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              for="policy-address"
+              class="mb-1 block text-xs font-semibold text-main-color"
+            >
+              Shop Address
+            </label>
+            <input
+              id="policy-address"
+              type="text"
+              formControlName="shopAddress"
+              class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+            />
+          </div>
+
+          <!-- Numerical Guardrails -->
+          <div class="grid grid-cols-1 gap-4 md-grid-2">
+            <div class="rounded-md border border-subtle bg-subtle p-35">
+              <label for="policy-po-limit" class="mb-1 block text-xs font-bold text-main-color">
+                PO Approval Limit (INR)
+              </label>
+              <input
+                id="policy-po-limit"
+                type="number"
+                step="0.01"
+                min="0"
+                formControlName="poApprovalLimit"
+                class="tabular-money w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+              <p class="mt-1 text-11 text-muted">
+                Purchase Orders above this amount require approval (0.00 = all POs require
+                approval).
+              </p>
+            </div>
+
+            <div class="rounded-md border border-subtle bg-subtle p-35">
+              <label
+                for="policy-max-discount"
+                class="mb-1 block text-xs font-bold text-main-color"
+              >
+                Max Auto-Approved Sales Discount (%)
+              </label>
+              <input
+                id="policy-max-discount"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                formControlName="maxDiscountPct"
+                class="tabular-money w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+              <p class="mt-1 text-11 text-muted">
+                Sales orders exceeding this discount percentage route to PENDING_APPROVAL
+                (0.00–100.00%).
+              </p>
+            </div>
+
+            <div class="rounded-md border border-subtle bg-subtle p-35">
+              <label
+                for="policy-price-spike"
+                class="mb-1 block text-xs font-bold text-main-color"
+              >
+                Price Spike Alert Threshold (%)
+              </label>
+              <input
+                id="policy-price-spike"
+                type="number"
+                step="0.01"
+                min="0"
+                formControlName="priceSpikeAlertPct"
+                class="tabular-money w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+              <p class="mt-1 text-11 text-muted">
+                Vendor quotes exceeding baseline cost by this % trigger PRICE_SPIKE_ALERT and
+                owner approval.
+              </p>
+            </div>
+
+            <div class="rounded-md border border-subtle bg-subtle p-35">
+              <label
+                for="policy-min-margin"
+                class="mb-1 block text-xs font-bold text-main-color"
+              >
+                Minimum Acceptable Gross Margin (%)
+              </label>
+              <input
+                id="policy-min-margin"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                formControlName="minAcceptableMarginPct"
+                class="tabular-money w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+              <p class="mt-1 text-11 text-muted">
+                Benchmark gross margin target across the shop catalog (0.00–100.00%).
+              </p>
+            </div>
+
+            <div class="rounded-md border border-subtle bg-subtle p-35">
+              <label
+                for="policy-max-defect"
+                class="mb-1 block text-xs font-bold text-main-color"
+              >
+                Max Vendor Defect Rate Tolerance (%)
+              </label>
+              <input
+                id="policy-max-defect"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                formControlName="maxVendorDefectPct"
+                class="tabular-money w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+              <p class="mt-1 text-11 text-muted">
+                Vendors above this defect rate classify as HIGH_RISK (0.00–100.00%).
+              </p>
+            </div>
+
+            <div class="rounded-md border border-subtle bg-subtle p-35">
+              <label
+                for="policy-min-ontime"
+                class="mb-1 block text-xs font-bold text-main-color"
+              >
+                Min Vendor On-Time Delivery Rate (%)
+              </label>
+              <input
+                id="policy-min-ontime"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                formControlName="minVendorOntimePct"
+                class="tabular-money w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+              <p class="mt-1 text-11 text-muted">
+                Vendors below this on-time delivery rate classify as HIGH_RISK (0.00–100.00%).
+              </p>
+            </div>
+          </div>
+
+          @if (canEditPolicy()) {
+            <div class="flex justify-end border-t border-subtle pt-4">
+              <button
+                id="btn-save-policy"
+                type="submit"
+                [disabled]="policySaving()"
+                class="rounded-md bg-primary px-5 py-25 text-sm font-semibold text-white transition-colors hover-bg-primary-hover disabled-opacity-60 cursor-pointer"
+              >
+                {{ policySaving() ? 'Saving Guardrails...' : 'Save Shop Policy' }}
+              </button>
+            </div>
+          }
+        </form>
+      }
+    </section>
+  }
+
+  <!-- REPRICE & RESOLVE SPIKE MODAL -->
+  <app-modal
+    [open]="repriceTarget() !== null"
+    size="md"
+    [title]="
+      repriceTarget()
+        ? 'Update Price • ' + repriceTarget()!.productName
+        : 'Reprice Catalog Product'
+    "
+    [subtitle]="repriceTarget() ? 'SKU: ' + repriceTarget()!.skuCode : null"
+    ariaLabel="Reprice Catalog Product"
+    (closed)="closeRepriceModal()"
+  >
+    @if (repriceTarget(); as target) {
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-25 rounded border border-subtle bg-subtle p-3 text-xs">
+          <div>
+            <div class="text-muted">Reference Cost</div>
+            <div class="tabular-money font-bold text-main-color">
+              {{ target.referenceCost | inrCurrency }}
+            </div>
+          </div>
+          <div>
+            <div class="text-muted">Current Selling Price</div>
+            <div class="tabular-money font-bold text-main-color">
+              {{ target.currentSellingPrice | inrCurrency }}
+            </div>
+          </div>
+          <div class="col-span-2">
+            <div class="text-muted">Projected Unit Margin at New Price</div>
+            <div
+              class="tabular-money text-sm font-extrabold"
+              [class.text-danger]="projectedRepriceMarginPct() < 15"
+              [class.text-primary]="projectedRepriceMarginPct() >= 15"
+            >
+              {{ projectedRepriceMarginPct().toFixed(2) }}%
+            </div>
+          </div>
+        </div>
+
+        <p class="text-11 leading-relaxed text-muted">
+          Saving updates the catalog selling price in inventory and resolves open price-increase
+          alerts for this product.
+        </p>
+
+        @if (repriceError()) {
+          <app-alert-banner tone="danger" [message]="repriceError()" />
+        }
+
+        <form [formGroup]="repriceForm" (ngSubmit)="submitReprice()" class="space-y-4">
+          <div>
+            <label
+              for="reprice-new-price"
+              class="mb-1 block text-xs font-semibold text-main-color"
+            >
+              New Selling Price (INR &gt; 0)
+            </label>
+            <input
+              id="reprice-new-price"
+              type="number"
+              min="0.01"
+              step="0.01"
+              formControlName="newSellingPrice"
+              (input)="onRepricePriceInput($event)"
+              class="tabular-money w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+            />
+          </div>
+
+          <div class="flex justify-end gap-25 border-t border-subtle pt-4">
+            <button
+              type="button"
+              (click)="closeRepriceModal()"
+              class="rounded-md border border-subtle bg-slate-100 px-4 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              [disabled]="repricing()"
+              class="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover disabled-opacity-60 cursor-pointer"
+            >
+              {{ repricing() ? 'Saving Price...' : 'Update Selling Price' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    }
+  </app-modal>
+</div>

@@ -1,0 +1,52 @@
+@if (open()) {
+  <div
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="ariaLabel() || title()"
+    (click)="onBackdropClick($event)"
+  >
+    <div
+      class="modal-dialog"
+      [class]="containerClasses()"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Sticky Modal Header -->
+      <div class="modal-header">
+        <div class="min-w-0">
+          <div class="modal-title-row">
+            <h2
+              class="modal-title"
+              [class.modal-title--danger]="tone() === 'danger'"
+            >
+              {{ title() }}
+            </h2>
+            <ng-content select="[modal-header-extra]" />
+          </div>
+          @if (subtitle()) {
+            <p class="modal-subtitle">{{ subtitle() }}</p>
+          }
+        </div>
+
+        <button
+          type="button"
+          (click)="close()"
+          [attr.aria-label]="closeAriaLabel()"
+          class="modal-close cursor-pointer"
+        >
+          &times;
+        </button>
+      </div>
+
+      <!-- Scrollable Modal Body -->
+      <div class="modal-body">
+        <ng-content />
+      </div>
+
+      <!-- Optional Sticky Footer -->
+      <div class="modal-footer">
+        <ng-content select="[modal-footer]" />
+      </div>
+    </div>
+  </div>
+}

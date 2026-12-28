@@ -1,0 +1,817 @@
+<div class="mx-auto w-full max-w-7xl space-y-6">
+  <app-page-header
+    title="New Sales Order & Commercial Quotation"
+    subtitle="Guided 3-step billing workflow with live B2B credit checks and shop discount policy guardrails."
+    [showRoles]="false"
+  >
+    <a
+      header-top
+      routerLink="/sales"
+      class="mb-2 inline-flex items-center gap-15 text-xs font-semibold text-primary hover-underline"
+    >
+      &larr; Back to Sales Hub
+    </a>
+    <button
+      header-actions
+      type="button"
+      (click)="resetWizard()"
+      class="rounded-md border border-subtle bg-slate-100 px-35 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
+    >
+      Reset Draft
+    </button>
+  </app-page-header>
+
+  <!-- Spacious Wizard Card Shell -->
+  <div class="overflow-hidden rounded-2xl border border-card-color bg-white shadow-xs">
+    <!-- Centered Horizontal 3-Step Progress Bar Header -->
+    <div class="border-b border-subtle bg-subtle-60 px-6 py-4">
+      <nav
+        aria-label="New sale steps"
+        class="mx-auto grid max-w-4xl grid-cols-1 gap-3 sm-grid-3"
+      >
+        <a
+          routerLink="/sales/new/customer"
+          (click)="onStepNavClick(1, $event)"
+          class="flex items-center gap-3 rounded-xl border px-35 py-25 text-xs font-semibold transition-colors"
+          [class.border-primary]="step() === 1"
+          [class.bg-primary]="step() === 1"
+          [class.text-white]="step() === 1"
+          [class.border-primary-40]="step() !== 1 && !!draft.selectedCustomer()"
+          [class.bg-white]="step() !== 1"
+          [class.text-main-color]="step() !== 1"
+          [class.border-subtle]="step() !== 1 && !draft.selectedCustomer()"
+        >
+          <span
+            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+            [class.bg-white]="step() === 1"
+            [class.text-primary]="step() === 1"
+            [class.bg-success-bg]="step() > 1 && !!draft.selectedCustomer()"
+            [class.text-success]="step() > 1 && !!draft.selectedCustomer()"
+            [class.bg-primary-light]="step() !== 1 && !(step() > 1 && !!draft.selectedCustomer())"
+            [class.text-primary-dark]="step() !== 1 && !(step() > 1 && !!draft.selectedCustomer())"
+          >
+            {{ step() > 1 && !!draft.selectedCustomer() ? '✓' : '1' }}
+          </span>
+          <span class="min-w-0">
+            <span class="block">1. Select Customer</span>
+            <span class="block truncate text-11 opacity-80">
+              {{ draft.selectedCustomer()?.companyName || 'Choose billing account' }}
+            </span>
+          </span>
+        </a>
+
+        <a
+          routerLink="/sales/new/items"
+          (click)="onStepNavClick(2, $event)"
+          class="flex items-center gap-3 rounded-xl border px-35 py-25 text-xs font-semibold transition-colors"
+          [class.border-primary]="step() === 2"
+          [class.bg-primary]="step() === 2"
+          [class.text-white]="step() === 2"
+          [class.border-primary-40]="step() === 3 && draft.cartItems().length > 0"
+          [class.bg-white]="step() !== 2"
+          [class.text-main-color]="step() !== 2"
+          [class.border-subtle]="step() !== 2 && !(step() === 3 && draft.cartItems().length > 0)"
+        >
+          <span
+            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+            [class.bg-white]="step() === 2"
+            [class.text-primary]="step() === 2"
+            [class.bg-success-bg]="step() === 3 && draft.cartItems().length > 0"
+            [class.text-success]="step() === 3 && draft.cartItems().length > 0"
+            [class.bg-primary-light]="step() !== 2 && !(step() === 3 && draft.cartItems().length > 0)"
+            [class.text-primary-dark]="step() !== 2 && !(step() === 3 && draft.cartItems().length > 0)"
+          >
+            {{ step() === 3 && draft.cartItems().length > 0 ? '✓' : '2' }}
+          </span>
+          <span class="min-w-0">
+            <span class="block">2. Add Products</span>
+            <span class="tabular-money block truncate text-11 opacity-80">
+              {{ draft.cartItems().length }} Item(s) &bull; {{ draft.subtotal() | inrCurrency }}
+            </span>
+          </span>
+        </a>
+
+        <a
+          routerLink="/sales/new/quotation"
+          (click)="onStepNavClick(3, $event)"
+          class="flex items-center gap-3 rounded-xl border px-35 py-25 text-xs font-semibold transition-colors"
+          [class.border-primary]="step() === 3"
+          [class.bg-primary]="step() === 3"
+          [class.text-white]="step() === 3"
+          [class.bg-white]="step() !== 3"
+          [class.text-main-color]="step() !== 3"
+          [class.border-subtle]="step() !== 3"
+        >
+          <span
+            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+            [class.bg-white]="step() === 3"
+            [class.text-primary]="step() === 3"
+            [class.bg-primary-light]="step() !== 3"
+            [class.text-primary-dark]="step() !== 3"
+          >
+            3
+          </span>
+          <span class="min-w-0">
+            <span class="block">3. Delivery, Discount &amp; Review</span>
+            <span class="tabular-money block truncate text-11 opacity-80">
+              Payable: {{ draft.netPayable() | inrCurrency }}
+            </span>
+          </span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- STEP 1: CUSTOMER SELECTION -->
+    @if (step() === 1) {
+      <section class="space-y-5 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-main-color">
+              Choose Active Customer Account
+            </h2>
+            <p class="text-xs text-muted">
+              Only ACTIVE, non-suspended accounts may be billed. Pick a customer below or manage the customer directory.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="showCustomerManager.set(!showCustomerManager())"
+            class="rounded-md border border-subtle bg-subtle px-35 py-2 text-xs font-semibold text-main-color hover-bg-slate-200 cursor-pointer"
+          >
+            {{ showCustomerManager() ? 'Hide Customer Directory Controls' : 'Manage / Add Customers' }}
+          </button>
+        </div>
+
+        @if (customerGateWarning()) {
+          <app-alert-banner
+            tone="warning"
+            title="Customer Selection Required"
+            [message]="customerGateWarning()"
+          />
+        }
+
+        <!-- Search & Classification Filter Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-subtle bg-subtle-50 p-35">
+          <input
+            type="search"
+            [value]="customerQuery()"
+            (input)="onCustomerSearch($event)"
+            placeholder="Search active customers by company name, city, or phone..."
+            class="w-full max-w-md rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+          />
+
+          <div class="flex flex-wrap items-center gap-15" role="group" aria-label="Filter step 1 customers by type">
+            @for (pill of customerTypePills; track pill.value) {
+              <button
+                type="button"
+                (click)="customerTypeFilter.set(pill.value)"
+                class="rounded-md border px-25 py-15 text-xs font-semibold transition-colors cursor-pointer"
+                [class.border-primary]="customerTypeFilter() === pill.value"
+                [class.bg-primary]="customerTypeFilter() === pill.value"
+                [class.text-white]="customerTypeFilter() === pill.value"
+                [class.border-subtle]="customerTypeFilter() !== pill.value"
+                [class.bg-white]="customerTypeFilter() !== pill.value"
+                [class.text-body]="customerTypeFilter() !== pill.value"
+              >
+                {{ pill.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (loading()) {
+          <p class="py-10 text-center text-sm text-muted">Loading active customers...</p>
+        } @else if (activeCustomers().length === 0) {
+          <p class="py-10 text-center text-sm text-muted">
+            No active customers match the filter. Open Manage / Add Customers above to register one.
+          </p>
+        } @else {
+          <div class="grid grid-cols-1 gap-4 md-grid-2 xl-grid-3">
+            @for (cust of activeCustomers(); track cust.customerId) {
+              @let isSelected = draft.selectedCustomer()?.customerId === cust.customerId;
+              <button
+                type="button"
+                (click)="pickCustomer(cust)"
+                class="flex h-full flex-col justify-between rounded-xl border-2 bg-white p-5 text-left shadow-xs transition-all cursor-pointer"
+                [class.border-primary]="isSelected"
+                [class.ring-primary-soft]="isSelected"
+                [class.bg-primary-tint-20]="isSelected"
+                [class.border-card-color]="!isSelected"
+                [class.hover-border-primary-45]="!isSelected"
+              >
+                <div class="w-full space-y-3">
+                  <div class="flex items-start justify-between gap-3">
+                    <strong class="min-w-0 break-words text-base font-semibold leading-snug text-slate-900">
+                      {{ cust.companyName }}
+                    </strong>
+                    <div class="flex shrink-0 flex-wrap items-center justify-end gap-15">
+                      @if (isSelected) {
+                        <span class="rounded bg-primary px-2 py-05 text-11 font-bold text-white">
+                          Selected ✓
+                        </span>
+                      }
+                      <app-status-badge
+                        [status]="cust.customerType"
+                        [label]="cust.customerType === 'WALK_IN' ? 'Walk-In' : 'B2B'"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-subtle pt-3 text-xs">
+                    <div class="min-w-0">
+                      <div class="text-10 font-semibold uppercase tracking-wide text-muted">Contact</div>
+                      <div class="truncate font-medium text-main-color">
+                        {{ cust.contactPerson || 'Direct Counter' }}
+                      </div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-10 font-semibold uppercase tracking-wide text-muted">Phone</div>
+                      <div class="tabular-money truncate font-medium text-main-color">
+                        {{ cust.phone || '—' }}
+                      </div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-10 font-semibold uppercase tracking-wide text-muted">City</div>
+                      <div class="truncate font-medium text-main-color">
+                        {{ cust.city || 'Local' }}
+                      </div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-10 font-semibold uppercase tracking-wide text-muted">GSTIN</div>
+                      <div class="truncate font-mono text-11 text-main-color">
+                        {{ cust.customerType === 'WALK_IN' ? '—' : cust.gstin || '—' }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-3 w-full rounded-lg border border-subtle bg-subtle-60 px-3 py-2 text-xs">
+                  @if (cust.customerType === 'B2B') {
+                    @let exposure = openExposureFor(cust.customerId);
+                    <app-metric-bar
+                      label="Credit Used"
+                      [value]="exposure"
+                      [max]="cust.creditLimit > 0 ? cust.creditLimit : 1"
+                      [displayValue]="(exposure | inrCurrency) + ' / ' + (cust.creditLimit | inrCurrency)"
+                      [tone]="cust.creditLimit > 0 && exposure > cust.creditLimit ? 'danger' : cust.creditLimit > 0 && exposure / cust.creditLimit > 0.85 ? 'warn' : 'primary'"
+                    />
+                  } @else {
+                    <div class="flex items-center justify-between">
+                      <span class="text-muted">Settlement</span>
+                      <span class="font-semibold text-primary">Immediate Cash (₹0.00 credit)</span>
+                    </div>
+                  }
+                </div>
+              </button>
+            }
+          </div>
+        }
+
+        <!-- Step 1 Bottom Bar -->
+        <div class="neg-mx-6 neg-mb-6 flex flex-wrap items-center justify-between gap-3 border-t border-subtle bg-subtle-40 px-6 py-4">
+          <div class="flex items-center gap-2 text-xs">
+            @if (draft.selectedCustomer(); as cust) {
+              <span class="rounded-full border border-primary-40 bg-primary-light px-35 py-15 font-semibold text-primary-dark">
+                Selected: {{ cust.companyName }} ({{ cust.customerType === 'WALK_IN' ? 'Walk-In' : 'B2B' }})
+              </span>
+            } @else {
+              <span class="font-medium text-muted">
+                Select an active customer card above before continuing to Step 2.
+              </span>
+            }
+          </div>
+
+          <button
+            id="btn-step1-next"
+            type="button"
+            [attr.aria-disabled]="!draft.selectedCustomer()"
+            (click)="goToStep(2)"
+            class="rounded-md px-5 py-25 text-xs font-semibold transition-colors cursor-pointer"
+            [class.bg-primary]="!!draft.selectedCustomer()"
+            [class.text-white]="!!draft.selectedCustomer()"
+            [class.shadow-card]="!!draft.selectedCustomer()"
+            [class.hover-bg-primary-hover]="!!draft.selectedCustomer()"
+            [class.bg-slate-200]="!draft.selectedCustomer()"
+            [class.text-slate-600]="!draft.selectedCustomer()"
+          >
+            Next: Select Items &rarr;
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- STEP 2: ADD PRODUCTS -->
+    @if (step() === 2) {
+      <section class="space-y-5 p-6">
+        @if (!draft.selectedCustomer()) {
+          <div class="space-y-4">
+            <app-alert-banner
+              tone="warning"
+              title="Customer Selection Required"
+              message="Please select who you are selling these goods to before moving to the next step."
+            />
+            <button
+              type="button"
+              (click)="goToStep(1)"
+              class="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover cursor-pointer"
+            >
+              &larr; Select Customer First
+            </button>
+          </div>
+        } @else {
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-main-color">
+                Add Products to Sales Order
+              </h2>
+              <p class="text-xs text-muted">
+                Billing for
+                <strong class="text-main-color">{{ draft.selectedCustomer()?.companyName }}</strong>
+                &bull; Adding an existing item merges quantities cleanly into a single row.
+              </p>
+            </div>
+            <span class="rounded-md bg-primary-light px-3 py-1 text-xs font-semibold text-primary-dark">
+              {{ draft.cartItems().length }} Unique Product(s)
+            </span>
+          </div>
+
+          <!-- Quick-Add Product Toolbar -->
+          <div class="flex flex-col gap-3 rounded-xl border border-subtle bg-subtle-60 p-4 sm-flex-row sm-items-end">
+            <div class="min-w-0 flex-1">
+              <label for="wiz-quick-product" class="mb-1 block text-xs font-semibold text-main-color">
+                Select Active In-Stock Product
+              </label>
+              <select
+                id="wiz-quick-product"
+                [value]="quickAddProductId()"
+                (change)="onQuickAddProductChange($event)"
+                class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              >
+                <option value="">-- Choose Product to Add or Merge --</option>
+                @for (p of activeInStockProducts(); track p.productId) {
+                  <option [value]="p.productId">
+                    {{ p.productName }} ({{ p.skuCode }}) &bull; Stock: {{ p.availableQty }} {{ p.unitOfMeasure }} &bull; {{ p.sellingPrice | inrCurrency }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="w-full sm-w-28">
+              <label for="wiz-quick-qty" class="mb-1 block text-xs font-semibold text-main-color">
+                Qty
+              </label>
+              <input
+                id="wiz-quick-qty"
+                type="number"
+                min="1"
+                [value]="quickAddQty()"
+                (input)="onQuickAddQtyChange($event)"
+                class="tabular-money w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary"
+              />
+            </div>
+
+            <button
+              type="button"
+              [disabled]="!quickAddProductId()"
+              (click)="quickAddToCart()"
+              class="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover-bg-primary-hover disabled-not-allowed disabled-opacity-50 cursor-pointer whitespace-nowrap"
+            >
+              + Add / Merge Item
+            </button>
+          </div>
+
+          <!-- Full-Width Aligned Order Line-Items Table -->
+          <div class="overflow-x-auto rounded-xl border border-card-color">
+            <table class="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr class="border-b-2 border-card-color bg-table-head text-xs font-bold uppercase tracking-wide text-main-color">
+                  <th class="px-4 py-3">Product</th>
+                  <th class="px-4 py-3 text-right">Available Stock</th>
+                  <th class="px-4 py-3 text-right">Unit Price</th>
+                  <th class="px-4 py-3 text-center">Order Quantity</th>
+                  <th class="px-4 py-3 text-right">Line Total</th>
+                  <th class="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-subtle">
+                @if (draft.cartItems().length === 0) {
+                  <tr>
+                    <td colspan="6" class="px-4 py-8 text-center text-xs text-muted">
+                      No products added yet. Choose an item from the toolbar above or click <strong>+ Add</strong> in the catalog list below.
+                    </td>
+                  </tr>
+                } @else {
+                  @for (item of draft.cartItems(); track item.productId) {
+                    <tr class="hover-bg-subtle-60">
+                      <td class="px-4 py-3">
+                        <div class="font-semibold text-main-color">{{ item.productName }}</div>
+                        <span class="mt-05 inline-block rounded bg-slate-100 px-15 py-05 font-mono text-11 text-muted">
+                          {{ item.skuCode }}
+                        </span>
+                      </td>
+                      <td class="tabular-money px-4 py-3 text-right text-xs font-semibold text-body">
+                        {{ item.availableQty }} {{ item.unitOfMeasure }}
+                      </td>
+                      <td class="tabular-money px-4 py-3 text-right font-medium text-main-color">
+                        {{ item.unitSellingPrice | inrCurrency }}
+                      </td>
+                      <td class="px-4 py-3 text-center">
+                        <div class="inline-flex items-center">
+                          <button
+                            type="button"
+                            (click)="adjustCartItemById(item.productId, -1)"
+                            aria-label="Decrease quantity"
+                            class="rounded-l border border-slate-300 bg-white px-25 py-1 text-xs font-bold text-main-color hover-bg-slate-100 cursor-pointer"
+                          >
+                            &minus;
+                          </button>
+                          <input
+                            type="number"
+                            min="1"
+                            [max]="item.availableQty"
+                            [value]="item.quantity"
+                            (input)="onCartRowQtyInput(item.productId, $event)"
+                            [attr.aria-label]="'Quantity for ' + item.productName"
+                            class="tabular-money w-16 border-y border-slate-300 bg-white px-2 py-1 text-center text-xs font-semibold outline-none focus-border-primary"
+                          />
+                          <button
+                            type="button"
+                            [disabled]="item.quantity >= item.availableQty"
+                            (click)="adjustCartItemById(item.productId, 1)"
+                            aria-label="Increase quantity"
+                            class="rounded-r border border-slate-300 bg-white px-25 py-1 text-xs font-bold text-main-color hover-bg-slate-100 disabled-opacity-45 cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </td>
+                      <td class="tabular-money px-4 py-3 text-right font-bold text-main-color">
+                        {{ (item.quantity * item.unitSellingPrice) | inrCurrency }}
+                      </td>
+                      <td class="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          (click)="draft.removeItem(item.productId)"
+                          class="rounded border border-danger-50 bg-danger-soft px-25 py-1 text-xs font-semibold text-danger hover-bg-danger cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+              <tfoot>
+                <tr class="border-t-2 border-card-color bg-subtle-60">
+                  <td colspan="4" class="px-4 py-3 text-right text-xs font-bold uppercase tracking-wide text-muted">
+                    Material Subtotal ({{ draft.cartItems().length }} line item(s))
+                  </td>
+                  <td class="tabular-money px-4 py-3 text-right text-base font-extrabold text-primary">
+                    {{ draft.subtotal() | inrCurrency }}
+                  </td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- Searchable Quick-Pick Stock Catalog -->
+          <div class="rounded-xl border border-subtle bg-subtle-40 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wide text-main-color">
+                Browse Available Stock Catalog
+              </h3>
+              <input
+                type="search"
+                [value]="productQuery()"
+                (input)="onProductSearch($event)"
+                placeholder="Filter catalog by product name or SKU..."
+                class="w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-15 text-xs text-body outline-none focus-border-primary"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 gap-25 sm-grid-2 lg-grid-3">
+              @for (p of filteredProducts(); track p.productId) {
+                @let inCart = cartQtyFor(p.productId);
+                <div class="flex items-center justify-between gap-3 rounded-lg border border-card-color bg-white px-35 py-25 text-xs">
+                  <div class="min-w-0">
+                    <div class="truncate font-semibold text-main-color">{{ p.productName }}</div>
+                    <div class="text-11 text-muted">
+                      <span class="font-mono">{{ p.skuCode }}</span> &bull;
+                      <span class="tabular-money">{{ p.sellingPrice | inrCurrency }}</span> &bull;
+                      <span [class.text-danger]="p.availableQty <= 0">
+                        {{ p.availableQty }} {{ p.unitOfMeasure }} left
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    [disabled]="p.availableQty <= 0 || inCart >= p.availableQty"
+                    (click)="adjustCartQty(p, 1)"
+                    class="shrink-0 rounded border border-primary bg-main px-25 py-1 text-11 font-semibold text-primary hover-bg-primary-light disabled-not-allowed disabled-opacity-45 cursor-pointer"
+                  >
+                    {{ inCart > 0 ? '+1 (' + inCart + ')' : '+ Add' }}
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Step 2 Bottom Bar -->
+          <div class="neg-mx-6 neg-mb-6 flex flex-wrap items-center justify-between gap-3 border-t border-subtle bg-subtle-40 px-6 py-4">
+            <button
+              type="button"
+              (click)="goToStep(1)"
+              class="rounded-md border border-subtle bg-white px-4 py-25 text-xs font-semibold text-body hover-bg-slate-100 cursor-pointer"
+            >
+              &larr; Back
+            </button>
+            <button
+              type="button"
+              [disabled]="draft.cartItems().length === 0"
+              (click)="goToStep(3)"
+              class="rounded-md bg-primary px-5 py-25 text-xs font-semibold text-white hover-bg-primary-hover disabled-not-allowed disabled-opacity-50 cursor-pointer"
+            >
+              Next: Review Order &rarr;
+            </button>
+          </div>
+        }
+      </section>
+    }
+
+    <!-- STEP 3: DELIVERY, DISCOUNT & REVIEW -->
+    @if (step() === 3) {
+      <section class="space-y-5 p-6">
+        @if (submitError()) {
+          <app-alert-banner tone="danger" [message]="submitError()" />
+        }
+
+        @if (!draft.selectedCustomer() || draft.cartItems().length === 0) {
+          <div class="rounded-xl border border-warn bg-warn-bg p-5 text-sm text-warn">
+            Your sales order draft is incomplete.
+            @if (!draft.selectedCustomer()) {
+              Please select a customer in <a routerLink="/sales/new/customer" class="underline font-bold">Step 1</a>.
+            }
+            @if (draft.cartItems().length === 0) {
+              Please add at least one product in <a routerLink="/sales/new/items" class="underline font-bold">Step 2</a>.
+            }
+          </div>
+        } @else {
+          @let customer = draft.selectedCustomer()!;
+          <form
+            [formGroup]="termsForm"
+            (ngSubmit)="submitOrder()"
+            class="grid grid-cols-1 items-start gap-6 lg-grid-12"
+          >
+            <!-- Left (7 cols): Delivery Terms, Discount, Policy & B2B Credit Preview -->
+            <div class="space-y-5 lg-span-7">
+              <!-- Customer & Terms Input Card -->
+              <div class="space-y-4 rounded-xl border border-card-color bg-white p-5 shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-subtle pb-3">
+                  <div>
+                    <h2 class="text-base font-bold text-main-color">Fulfillment &amp; Pricing Terms</h2>
+                    <p class="text-xs text-muted">
+                      Delivery fees lock to ₹0.00 whenever Shop Pickup is active.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="goToStep(2)"
+                    class="text-xs font-semibold text-primary hover-underline cursor-pointer"
+                  >
+                    Edit Line Items &rarr;
+                  </button>
+                </div>
+
+                @if (customer.customerType === 'WALK_IN') {
+                  <app-alert-banner
+                    tone="info"
+                    message="Walk-In Cash Customer selected: delivery mode is locked to Shop Pickup with ₹0.00 delivery fee."
+                  />
+                }
+
+                <div class="grid grid-cols-1 gap-4 sm-grid-3">
+                  <div>
+                    <label for="wiz-delivery-mode" class="mb-1 block text-xs font-semibold text-main-color">
+                      Delivery Mode
+                    </label>
+                    <select
+                      id="wiz-delivery-mode"
+                      formControlName="deliveryMode"
+                      (change)="onDeliveryModeChange()"
+                      class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-body outline-none focus-border-primary disabled-not-allowed disabled-bg-slate-100 disabled-text-slate-400"
+                    >
+                      <option value="SHOP_PICKUP">Shop Pickup</option>
+                      <option value="LOCAL_DELIVERY">Local Delivery</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="wiz-delivery-charge" class="mb-1 block text-xs font-semibold text-main-color">
+                      Delivery Charge (INR)
+                    </label>
+                    <input
+                      id="wiz-delivery-charge"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      formControlName="deliveryCharge"
+                      (input)="syncDraftTerms()"
+                      class="tabular-money w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary disabled-not-allowed disabled-bg-slate-100 disabled-text-slate-400"
+                    />
+                    @if (termsForm.controls.deliveryCharge.disabled) {
+                      <p class="mt-1 text-11 text-muted">
+                        ₹0.00 — disabled for Shop Pickup
+                      </p>
+                    }
+                  </div>
+
+                  <div>
+                    <label for="wiz-discount-pct" class="mb-1 block text-xs font-semibold text-main-color">
+                      Discount Percentage (%)
+                    </label>
+                    <input
+                      id="wiz-discount-pct"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                      formControlName="discountPct"
+                      (input)="syncDraftTerms()"
+                      class="tabular-money w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Policy Guardrail & B2B Credit Preview -->
+              <div class="space-y-3 rounded-xl border border-card-color bg-white p-5 shadow-xs">
+                <h3 class="text-sm font-bold text-main-color">Policy &amp; Credit Guardrails</h3>
+
+                @if (exceedsDiscountCap()) {
+                  <app-alert-banner
+                    tone="warning"
+                    title="Approval Required"
+                    [message]="
+                      'Requested ' +
+                      draft.discountPct().toFixed(2) +
+                      '% discount exceeds the ' +
+                      (policy()?.maxDiscountPct ?? 0).toFixed(2) +
+                      '% policy limit. Order will be sent for Shop Owner / Accountant review.'
+                    "
+                  />
+                } @else {
+                  <app-alert-banner
+                    tone="success"
+                    title="Auto-Approval Ready"
+                    [message]="
+                      'Discount is within the ' +
+                      (policy()?.maxDiscountPct ?? 0).toFixed(2) +
+                      '% shop policy limit.'
+                    "
+                  />
+                }
+
+                @if (customer.customerType === 'B2B') {
+                  @let currentExp = openExposureFor(customer.customerId);
+                  @let projectedExp = currentExp + draft.netPayable();
+                  <div class="rounded-lg border border-subtle bg-subtle-60 p-35">
+                    <app-metric-bar
+                      label="Projected B2B Credit Utilization"
+                      [subLabel]="'Current open: ' + (currentExp | inrCurrency) + ' + this order'"
+                      [value]="projectedExp"
+                      [max]="customer.creditLimit > 0 ? customer.creditLimit : 1"
+                      [displayValue]="(projectedExp | inrCurrency) + ' / ' + (customer.creditLimit | inrCurrency)"
+                      [tone]="exceedsB2bCreditLimit() ? 'danger' : customer.creditLimit > 0 && projectedExp / customer.creditLimit >= 0.85 ? 'warn' : 'primary'"
+                    />
+                  </div>
+
+                  @if (exceedsB2bCreditLimit()) {
+                    <app-alert-banner
+                      tone="danger"
+                      title="Credit Limit Exceeded"
+                      [message]="
+                        'Projected B2B balance exceeds the customer credit limit (' +
+                        (customer.creditLimit | inrCurrency) +
+                        ').'
+                      "
+                    />
+                  }
+                }
+              </div>
+
+              <!-- Line Items Summary Recap -->
+              <div class="overflow-hidden rounded-xl border border-card-color bg-white shadow-xs">
+                <div class="border-b border-subtle bg-subtle-50 px-4 py-25 text-xs font-bold uppercase tracking-wide text-main-color">
+                  Order Items Summary ({{ draft.cartItems().length }})
+                </div>
+                <div class="divide-y divide-subtle">
+                  @for (item of draft.cartItems(); track item.productId) {
+                    <div class="flex items-center justify-between gap-3 px-4 py-25 text-xs">
+                      <div class="min-w-0">
+                        <div class="truncate font-semibold text-main-color">{{ item.productName }}</div>
+                        <div class="text-muted">
+                          <span class="font-mono">{{ item.skuCode }}</span> &bull;
+                          {{ item.quantity }} &times; {{ item.unitSellingPrice | inrCurrency }}
+                        </div>
+                      </div>
+                      <div class="tabular-money shrink-0 font-bold text-main-color">
+                        {{ (item.quantity * item.unitSellingPrice) | inrCurrency }}
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Right (5 cols): Order Summary Receipt Card -->
+            <aside class="lg-span-5 lg-sticky lg-top-6">
+              <div class="space-y-4 rounded-xl border border-card-color bg-slate-50-70 p-5 shadow-xs">
+                <div class="flex items-start justify-between gap-3 border-b border-subtle pb-3">
+                  <div class="min-w-0">
+                    <div class="text-11 font-semibold uppercase tracking-wide text-muted">
+                      Billing Account
+                    </div>
+                    <div class="mt-05 break-words text-sm font-bold text-main-color">
+                      {{ customer.companyName }}
+                    </div>
+                  </div>
+                  <app-status-badge
+                    class="shrink-0"
+                    [status]="customer.customerType"
+                    [label]="customer.customerType === 'WALK_IN' ? 'Walk-In' : 'B2B'"
+                  />
+                </div>
+
+                <dl class="space-y-2 text-xs">
+                  <div class="flex justify-between">
+                    <dt class="text-muted">Line Items</dt>
+                    <dd class="tabular-money font-semibold text-main-color">
+                      {{ draft.cartItems().length }} Product(s)
+                    </dd>
+                  </div>
+                  <div class="flex justify-between">
+                    <dt class="text-muted">Material Subtotal</dt>
+                    <dd class="tabular-money font-semibold text-main-color">
+                      {{ draft.subtotal() | inrCurrency }}
+                    </dd>
+                  </div>
+                  <div class="flex justify-between">
+                    <dt class="text-muted">Discount ({{ draft.discountPct().toFixed(2) }}%)</dt>
+                    <dd class="tabular-money font-semibold text-warn">
+                      -{{ draft.discountAmount() | inrCurrency }}
+                    </dd>
+                  </div>
+                  <div class="flex justify-between">
+                    <dt class="text-muted">
+                      Delivery Charge ({{ draft.deliveryMode() === 'SHOP_PICKUP' ? 'Shop Pickup' : 'Local Delivery' }})
+                    </dt>
+                    <dd class="tabular-money font-semibold text-main-color">
+                      +{{ draft.effectiveDeliveryCharge() | inrCurrency }}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div class="flex items-baseline justify-between border-t border-card-color pt-3">
+                  <span class="text-sm font-bold text-main-color">Net Payable</span>
+                  <span class="tabular-money text-xl font-extrabold text-primary">
+                    {{ draft.netPayable() | inrCurrency }}
+                  </span>
+                </div>
+
+                <div class="flex flex-col gap-25 border-t border-subtle pt-4 sm-flex-row">
+                  <button
+                    type="button"
+                    (click)="goToStep(2)"
+                    class="flex-1 rounded-md border border-subtle bg-white px-4 py-25 text-xs font-semibold text-body hover-bg-slate-100 cursor-pointer"
+                  >
+                    &larr; Back
+                  </button>
+                  <button
+                    id="btn-submit-wizard-order"
+                    type="submit"
+                    [disabled]="submitting()"
+                    class="flex-grow-15 rounded-md bg-primary px-5 py-25 text-xs font-semibold text-white hover-bg-primary-hover disabled-opacity-60 cursor-pointer"
+                  >
+                    {{ submitting() ? 'Creating Sales Order...' : 'Create Sales Order' }}
+                  </button>
+                </div>
+              </div>
+            </aside>
+          </form>
+        }
+      </section>
+    }
+  </div>
+
+  @if (step() === 1 && showCustomerManager()) {
+    <app-customers-tab
+      [customers]="customers()"
+      [salesOrders]="salesOrders()"
+      [includeDeleted]="includeDeletedCustomers()"
+      [loading]="loading()"
+      (includeDeletedChange)="onIncludeDeletedChange($event)"
+      (customersChanged)="reloadCustomers()"
+    />
+  }
+</div>

@@ -1,0 +1,41 @@
+/* Horizontal Bar Chart */
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  border: 1px solid var(--color-subtle-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-subtle);
+  padding: 1rem;
+}
+
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  margin-bottom: 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.chart-title {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  color: var(--color-main-text);
+}
+
+.chart-subtitle {
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}

@@ -1,0 +1,25 @@
+<div class="metric-bar">
+  <div class="metric-bar-label">
+    <div class="metric-bar-name" [title]="label()">
+      {{ label() }}
+    </div>
+    @if (subLabel()) {
+      <div class="metric-bar-sub">{{ subLabel() }}</div>
+    }
+  </div>
+  <div
+    class="metric-bar-track"
+    role="progressbar"
+    [attr.aria-label]="label()"
+    [attr.aria-valuenow]="percentage()"
+    aria-valuemin="0"
+    aria-valuemax="100"
+  >
+    <div
+      class="metric-bar-fill"
+      [class]="fillClass()"
+      [style.width.%]="percentage()"
+    ></div>
+  </div>
+  <span class="metric-bar-value">{{ rightText() }}</span>
+</div>

@@ -1,0 +1,72 @@
+/* Metric Bar */
+.metric-bar {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.15fr) minmax(110px, 2fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 13px;
+}
+
+.metric-bar-label {
+  min-width: 0;
+}
+
+.metric-bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 500;
+  color: var(--color-main-text);
+}
+
+.metric-bar-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.metric-bar-track {
+  width: 100%;
+  height: 0.625rem;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background-color: var(--color-slate-200);
+}
+
+.metric-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.metric-bar-fill--primary {
+  background-color: var(--color-primary);
+}
+
+.metric-bar-fill--accent {
+  background-color: var(--color-accent-mint);
+}
+
+.metric-bar-fill--warn {
+  background-color: var(--color-warn-border);
+}
+
+.metric-bar-fill--danger {
+  background-color: var(--color-danger-border);
+}
+
+.metric-bar-fill--muted {
+  background-color: var(--color-slate-400);
+}
+
+.metric-bar-value {
+  min-width: 84px;
+  text-align: right;
+  font-weight: 600;
+  color: var(--color-main-text);
+  font-variant-numeric: tabular-nums;
+}
