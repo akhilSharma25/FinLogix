@@ -42,3 +42,28 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+
+
+दूसरे सिस्टम में सेम बदलाव करने के लिए आपको सिर्फ ये 15 फाइलें (जो src/app/ के अंदर हैं) कॉपी/रिप्लेस करनी हैं। इनके अलावा किसी और फाइल (styles.css, package.json, या बाकी फीचर्स) में कोई बदलाव नहीं किया गया है:
+
+1. Modified Files (इन्हें सीधे Replace करें — 9 फाइलें)
+
+Login Page (src/app/features/auth/):
+
+login.component.ts (src/app/features/auth/login.component.ts)
+login.component.html (src/app/features/auth/login.component.html)
+login.component.css (src/app/features/auth/login.component.css)
+login.component.spec.ts (src/app/features/auth/login.component.spec.ts) (सिर्फ test चलाना हो तो)
+
+Sidebar & Navbar (src/app/layout/): 5. shell.component.ts (src/app/layout/shell.component.ts) 6. shell.component.html (src/app/layout/shell.component.html) 7. shell.component.css (src/app/layout/shell.component.css) 8. shell.component.spec.ts (src/app/layout/shell.component.spec.ts) (सिर्फ test चलाना हो तो)
+
+Routing (src/app/): 9. app.routes.ts (src/app/app.routes.ts) — इसमें dashboard के नीचे /profile और /policy के 2 नए routes जोड़े गए हैं।
+
+2. Newly Added Files (ये 2 नए फोल्डर Copy करें — 6 फाइलें)
+
+Profile Page (src/app/features/profile/): 10. profile-page.component.ts (src/app/features/profile/profile-page.component.ts) 11. profile-page.component.html (src/app/features/profile/profile-page.component.html) 12. profile-page.component.css (src/app/features/profile/profile-page.component.css)
+
+Shop Policy Page (src/app/features/policy/): 13. policy-page.component.ts (src/app/features/policy/policy-page.component.ts) 14. policy-page.component.html (src/app/features/policy/policy-page.component.html) 15. policy-page.component.css (src/app/features/policy/policy-page.component.css)
+
+दूसरे सिस्टम पर सबसे आसान तरीका: बस इन 4 फोल्डर्स (src/app/features/auth, src/app/layout, src/app/features/profile, src/app/features/policy) और src/app/app.routes.ts को दूसरे सिस्टम के frontend/ में उसी जगह paste/replace कर दें और npm start चला दें।
