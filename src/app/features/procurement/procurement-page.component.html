@@ -1,185 +1,170 @@
 <div class="space-y-6">
   <app-page-header title="Procurement, Vendor Quotes & Goods Receipts">
-    <button
-      header-actions
-      type="button"
-      (click)="reloadAll()"
-      class="rounded-md border border-subtle bg-slate-100 px-35 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
-    >
+    <button header-actions type="button" (click)="reloadAll()"
+      class="rounded-md border border-subtle bg-slate-100 px-35 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer">
       Refresh Procurement
     </button>
   </app-page-header>
 
   @if (activeView() !== 'hub') {
-    <div>
-      <a
-        routerLink="/procurement"
-        class="inline-flex items-center gap-15 text-xs font-semibold text-primary hover-underline"
-      >
-        &larr; Back to Procurement Hub
-      </a>
-    </div>
+  <div>
+    <a routerLink="/procurement"
+      class="inline-flex items-center gap-15 text-xs font-semibold text-primary hover-underline">
+      &larr; Back to Procurement Hub
+    </a>
+  </div>
   }
 
   <!-- HUB VIEW (/procurement) -->
   @if (activeView() === 'hub') {
-    <!-- KPI Overview Cards -->
-    <div class="grid grid-cols-1 gap-4 sm-grid-2 lg-grid-4">
-      <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
-        <span class="text-xs font-semibold uppercase tracking-wide text-muted">
-          Active Purchase Orders
-        </span>
-        <div class="tabular-money mt-1 text-2xl font-extrabold text-main-color">
-          {{ activePoCount() }}
-        </div>
-        <span class="tabular-money text-xs font-semibold text-primary">
-          Committed: {{ activePoTotalValue() | inrCurrency }}
-        </span>
+  <!-- KPI Overview Cards -->
+  <div class="grid grid-cols-1 gap-4 sm-grid-2 lg-grid-4">
+    <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+        Active Purchase Orders
+      </span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-main-color">
+        {{ activePoCount() }}
       </div>
+      <span class="tabular-money text-xs font-semibold text-primary">
+        Committed: {{ activePoTotalValue() | inrCurrency }}
+      </span>
+    </div>
 
-      <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
-        <span class="text-xs font-semibold uppercase tracking-wide text-muted">
-          Awaiting Owner Review
-        </span>
-        <div class="tabular-money mt-1 text-2xl font-extrabold text-warn">
-          {{ pendingApprovalCount() }}
-        </div>
-        <span class="text-xs text-muted">Guardrail triggered</span>
+    <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+        Awaiting Owner Review
+      </span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-warn">
+        {{ pendingApprovalCount() }}
       </div>
+      <span class="text-xs text-muted">Guardrail triggered</span>
+    </div>
 
-      <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
-        <span class="text-xs font-semibold uppercase tracking-wide text-muted">
-          Approved &bull; Ready for GRN
-        </span>
-        <div class="tabular-money mt-1 text-2xl font-extrabold text-primary">
-          {{ approvedPoCount() }}
-        </div>
-        <span class="text-xs text-muted">Awaiting godown receipt</span>
+    <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+        Approved &bull; Ready for GRN
+      </span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-primary">
+        {{ approvedPoCount() }}
       </div>
+      <span class="text-xs text-muted">Awaiting godown receipt</span>
+    </div>
 
-      <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
-        <span class="text-xs font-semibold uppercase tracking-wide text-muted">
-          High-Risk Suppliers
-        </span>
-        <div class="tabular-money mt-1 text-2xl font-extrabold text-danger">
-          {{ highRiskVendorCount() }}
+    <div class="rounded-lg border border-card-color bg-card p-4 shadow-card">
+      <span class="text-xs font-semibold uppercase tracking-wide text-muted">
+        High-Risk Suppliers
+      </span>
+      <div class="tabular-money mt-1 text-2xl font-extrabold text-danger">
+        {{ highRiskVendorCount() }}
+      </div>
+      <span class="text-xs text-muted">Out of {{ activeVendorCount() }} active vendors</span>
+    </div>
+  </div>
+
+  <!-- 3 Service Launch Cards -->
+  <div class="grid grid-cols-1 gap-5 lg-grid-3">
+    <div class="flex flex-col justify-between rounded-lg border border-card-color bg-card p-6 shadow-card">
+      <div>
+        <div class="mb-3 flex items-center justify-between border-b border-subtle pb-3">
+          <h2 class="text-lg font-bold text-main-color">
+            Vendor Quotes &amp; Scorecard
+          </h2>
+          <app-status-badge [status]="shortfalls().length > 0 ? 'PENDING' : 'ACTIVE'"
+            [label]="shortfalls().length + ' Shortfall(s)'" />
         </div>
-        <span class="text-xs text-muted">Out of {{ activeVendorCount() }} active vendors</span>
+        <p class="text-sm leading-relaxed text-muted">
+          Compare quality-adjusted vendor quotes for shortfalls, check price-spike tolerances, and raise pre-filled
+          Purchase Orders.
+        </p>
+      </div>
+      <div class="mt-5 flex justify-end">
+        <a routerLink="/procurement/quotes"
+          class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover">
+          Open Quotes &amp; Scorecard &rarr;
+        </a>
       </div>
     </div>
 
-    <!-- 2 Service Launch Cards -->
-    <div class="grid grid-cols-1 gap-5 md-grid-2">
-      <div class="flex flex-col justify-between rounded-lg border border-card-color bg-card p-6 shadow-card">
-        <div>
-          <div class="mb-3 flex items-center justify-between border-b border-subtle pb-3">
-            <h2 class="text-lg font-bold text-main-color">
-              Vendor Quotes, Scorecard &amp; Directory
-            </h2>
-            <app-status-badge
-              [status]="highRiskVendorCount() > 0 ? 'HIGH_RISK' : 'ACTIVE'"
-              [label]="activeVendorCount() + ' Active Vendor(s)'"
-            />
-          </div>
-          <p class="text-sm leading-relaxed text-muted">
-            Compare quality-adjusted vendor quotes for shortfalls, check price-spike tolerances, manage supplier profiles, and raise pre-filled Purchase Orders.
-          </p>
+    <div class="flex flex-col justify-between rounded-lg border border-card-color bg-card p-6 shadow-card">
+      <div>
+        <div class="mb-3 flex items-center justify-between border-b border-subtle pb-3">
+          <h2 class="text-lg font-bold text-main-color">
+            Vendor Details &amp; Directory
+          </h2>
+          <app-status-badge [status]="highRiskVendorCount() > 0 ? 'HIGH_RISK' : 'ACTIVE'"
+            [label]="activeVendorCount() + ' Active Vendor(s)'" />
         </div>
-        <div class="mt-5 flex justify-end">
-          <a
-            routerLink="/procurement/quotes"
-            class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover"
-          >
-            Open Quotes &amp; Vendors &rarr;
-          </a>
-        </div>
+        <p class="text-sm leading-relaxed text-muted">
+          Manage supplier profiles, GSTIN &amp; contact details, reliability scorecards, and active or archived vendor
+          statuses.
+        </p>
       </div>
-
-      <div class="flex flex-col justify-between rounded-lg border border-card-color bg-card p-6 shadow-card">
-        <div>
-          <div class="mb-3 flex items-center justify-between border-b border-subtle pb-3">
-            <h2 class="text-lg font-bold text-main-color">
-              Purchase Orders &amp; Goods Receipts (GRN)
-            </h2>
-            <app-status-badge
-              [status]="approvedPoCount() > 0 ? 'PENDING' : 'ACTIVE'"
-              [label]="approvedPoCount() + ' Ready for GRN'"
-            />
-          </div>
-          <p class="text-sm leading-relaxed text-muted">
-            Issue and manage Purchase Orders against singleton shop policy guardrails, inspect approval statuses, and log damaged vs usable inventory receipts.
-          </p>
-        </div>
-        <div class="mt-5 flex justify-end">
-          <a
-            routerLink="/procurement/orders"
-            class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover"
-          >
-            Open Orders &amp; GRN &rarr;
-          </a>
-        </div>
+      <div class="mt-5 flex justify-end">
+        <a routerLink="/procurement/quotes" [queryParams]="{ tab: 'vendors' }"
+          class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover">
+          Open Vendor Details &rarr;
+        </a>
       </div>
     </div>
-  }
 
-  <!-- QUOTES & VENDOR DIRECTORY (/procurement/quotes) -->
-  @if (activeView() === 'quotes') {
-    <div class="space-y-6">
-      <app-vendor-comparison-tab
-        [vendors]="vendors()"
-        [products]="products()"
-        [shortfalls]="shortfalls()"
-        [selectedProductId]="selectedComparisonProductId()"
-        (productSelected)="selectedComparisonProductId.set($event)"
-        (draftPoRequested)="handleDraftPo($event)"
-        (quotesUpdated)="reloadShortfallsOnly()"
-      />
-
-      <div class="border-t border-card-color pt-6">
-        <h2 class="mb-4 text-xl font-bold text-main-color">
-          Supplier Directory &amp; Reliability Standings
+    <div class="flex flex-col justify-between rounded-lg border border-card-color bg-card p-6 shadow-card">
+    <div>
+      <div class="mb-3 flex items-center justify-between border-b border-subtle pb-3">
+        <h2 class="text-lg font-bold text-main-color">
+          Purchase Orders &amp; Goods Receipts (GRN)
         </h2>
-        <app-vendors-tab
-          [vendors]="vendors()"
-          [includeDeleted]="includeDeletedVendors()"
-          [loading]="loading()"
-          (includeDeletedChange)="onIncludeDeletedChange($event)"
-          (vendorsChanged)="reloadVendorsAndShortfalls()"
-        />
+        <app-status-badge [status]="approvedPoCount() > 0 ? 'PENDING' : 'ACTIVE'"
+          [label]="approvedPoCount() + ' Ready for GRN'" />
       </div>
+      <p class="text-sm leading-relaxed text-muted">
+        Issue and manage Purchase Orders against singleton shop policy guardrails, inspect approval statuses, and log
+        damaged vs usable inventory receipts.
+      </p>
     </div>
-  }
-
-  <!-- PURCHASE ORDERS & GOODS RECEIPTS (/procurement/orders) -->
-  @if (activeView() === 'orders') {
-    <div class="space-y-6">
-      <app-purchase-orders-tab
-        [purchaseOrders]="purchaseOrders()"
-        [vendors]="vendors()"
-        [products]="products()"
-        [policy]="policy()"
-        [loading]="loading()"
-        [draftPrefill]="draftStore.draftPoPrefill()"
-        (draftPrefillConsumed)="draftStore.consumePrefill()"
-        (ordersChanged)="onOrdersChanged()"
-        (receivePoRequested)="handleReceivePo($event)"
-      />
-
-      <div class="border-t border-card-color pt-6">
-        <h2 class="mb-4 text-xl font-bold text-main-color">
-          Goods Receipt Notes (GRN) &amp; Damage Tracking
-        </h2>
-        <app-goods-receipt-tab
-          [goodsReceipts]="goodsReceipts()"
-          [purchaseOrders]="purchaseOrders()"
-          [vendors]="vendors()"
-          [products]="products()"
-          [loading]="loading()"
-          [receiveTargetPo]="receiveTargetPo()"
-          (receiveClosed)="receiveTargetPo.set(null)"
-          (receiptRecorded)="onReceiptRecorded()"
-        />
-      </div>
+    <div class="mt-5 flex justify-end">
+      <a routerLink="/procurement/orders"
+        class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover">
+        Open Orders &amp; GRN &rarr;
+      </a>
     </div>
-  }
+  </div>
+</div>
+}
+
+<!-- QUOTES & SCORECARD (/procurement/quotes) -->
+@if (activeView() === 'quotes') {
+<div class="space-y-6">
+  <app-vendor-comparison-tab [vendors]="vendors()" [products]="products()" [shortfalls]="shortfalls()"
+    [selectedProductId]="selectedComparisonProductId()" (productSelected)="selectedComparisonProductId.set($event)"
+    (draftPoRequested)="handleDraftPo($event)" (quotesUpdated)="reloadShortfallsOnly()" />
+</div>
+}
+
+<!-- VENDOR DETAILS & DIRECTORY (/procurement/quotes?tab=vendors) -->
+@if (activeView() === 'vendors') {
+<div class="space-y-6">
+  <app-vendors-tab [vendors]="vendors()" [includeDeleted]="includeDeletedVendors()" [loading]="loading()"
+    (includeDeletedChange)="onIncludeDeletedChange($event)" (vendorsChanged)="reloadVendorsAndShortfalls()" />
+</div>
+}
+
+<!-- PURCHASE ORDERS & GOODS RECEIPTS (/procurement/orders) -->
+@if (activeView() === 'orders') {
+<div class="space-y-6">
+  <app-purchase-orders-tab [purchaseOrders]="purchaseOrders()" [vendors]="vendors()" [products]="products()"
+    [policy]="policy()" [loading]="loading()" [draftPrefill]="draftStore.draftPoPrefill()"
+    (draftPrefillConsumed)="draftStore.consumePrefill()" (ordersChanged)="onOrdersChanged()"
+    (receivePoRequested)="handleReceivePo($event)" />
+
+  <div class="border-t border-card-color pt-6">
+    <h2 class="mb-4 text-xl font-bold text-main-color">
+      Goods Receipt Notes (GRN) &amp; Damage Tracking
+    </h2>
+    <app-goods-receipt-tab [goodsReceipts]="goodsReceipts()" [purchaseOrders]="purchaseOrders()" [vendors]="vendors()"
+      [products]="products()" [loading]="loading()" [receiveTargetPo]="receiveTargetPo()"
+      (receiveClosed)="receiveTargetPo.set(null)" (receiptRecorded)="onReceiptRecorded()" />
+  </div>
+</div>
+}
 </div>

@@ -409,11 +409,16 @@ export class PurchaseOrdersComponent implements OnChanges {
 
   protected adjustLineQty(index: number, delta: number): void {
     const grp = this.itemsArray.at(index) as FormGroup | undefined;
-    if (!grp) {
+    const qtyCtrl = grp?.get('orderedQty');
+    if (!grp || !qtyCtrl) {
       return;
     }
-    const current = Math.trunc(Number(grp.get('orderedQty')?.value ?? 1)) || 1;
-    grp.patchValue({ orderedQty: Math.max(1, current + delta) });
+    const rawVal = Number(qtyCtrl.value);
+    const current = Number.isFinite(rawVal) && rawVal >= 1 ? Math.trunc(rawVal) : 1;
+    const next = Math.max(1, current + delta);
+    qtyCtrl.setValue(next);
+    qtyCtrl.markAsDirty();
+    qtyCtrl.markAsTouched();
     this.syncSnapshot();
   }
 
@@ -592,8 +597,8 @@ export class PurchaseOrdersComponent implements OnChanges {
         unitPrice: Number(item['unitPrice'] ?? 0),
         baselinePrice:
           item['baselinePrice'] !== null &&
-          item['baselinePrice'] !== undefined &&
-          item['baselinePrice'] !== ''
+            item['baselinePrice'] !== undefined &&
+            item['baselinePrice'] !== ''
             ? Number(item['baselinePrice'])
             : null,
       })),

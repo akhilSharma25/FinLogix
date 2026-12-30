@@ -214,22 +214,44 @@ export class FinancePageComponent implements OnInit {
           page: 0,
           size: 100,
         })
+        //**************** */
+        // [CHANGE START] Show Service Unavailable toast when finance/governance services fail
         .pipe(
-          catchError(() =>
-            of({
+          catchError((err: unknown) => {
+            this.toastService.error(
+              formatApiError(err, 'Finance & Governance service is currently unavailable.'),
+              'Service Unavailable',
+            );
+            return of({
               content: [] as FinancialAlertResponse[],
               page: 0,
               size: 100,
               totalElements: 0,
               totalPages: 0,
               last: true,
-            }),
-          ),
+            });
+          }),
         ),
-      products: this.inventoryApi
-        .getProducts(false)
-        .pipe(catchError(() => of([] as ProductResponse[]))),
-      policy: this.accessPolicyApi.getPolicy().pipe(catchError(() => of(null))),
+        // [CHANGE END]
+        //**************** */
+      products: this.inventoryApi.getProducts(false).pipe(
+        catchError(() => {
+          this.toastService.error(
+            'This service is currently unavailable or under maintenance. Please try again in a moment.',
+            'Service Unavailable',
+          );
+          return of([] as ProductResponse[]);
+        }),
+      ),
+      policy: this.accessPolicyApi.getPolicy().pipe(
+        catchError(() => {
+          this.toastService.error(
+            'This service is currently unavailable or under maintenance. Please try again in a moment.',
+            'Service Unavailable',
+          );
+          return of(null);
+        }),
+      ),
     })
       .pipe(
         finalize(() => {

@@ -184,12 +184,17 @@ export class AnalyticsPageComponent implements OnInit {
     this.api
       .getSummary()
       .pipe(
+        // [CHANGE START] Show Service Unavailable toast on analytics load failure
         catchError((err: unknown) => {
-          this.summaryError.set(
-            formatApiError(err, 'Unable to load analytics executive summary.'),
+          const msg = formatApiError(err, 'Unable to load analytics executive summary.');
+          this.summaryError.set(msg);
+          this.toastService.error(
+            'This service is currently unavailable or under maintenance. Please try again in a moment.',
+            'Service Unavailable',
           );
           return of(null);
         }),
+        // [CHANGE END]
         finalize(() => this.loading.set(false)),
       )
       .subscribe((data) => {

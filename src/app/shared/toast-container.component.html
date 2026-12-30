@@ -25,7 +25,13 @@
       >
         &times;
       </button>
-      <div class="toast-progress" [class]="progressClasses(toast.type)"></div>
+      <!-- [CHANGE START] Progress bar synced to toast duration -->
+      <div
+        class="toast-progress"
+        [class]="progressClasses(toast.type)"
+        [style.animation-duration]="toast.durationMs + 'ms'"
+      ></div>
+      <!-- [CHANGE END] -->
     </div>
   }
 </section>

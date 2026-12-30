@@ -1,11 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { OperatorFunction, catchError, finalize, forkJoin, of } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ShopContextStore } from '../../core/state/shop-context.store';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { InrCurrencyPipe } from '../../shared/inr-currency.pipe';
 import { StatusBadgeComponent } from '../../shared/status-badge.component';
+import { ToastService } from '../../shared/toast.service';
 import { AccessPolicyApiService } from '../access/access-policy.api.service';
 import { ShopPolicyResponse } from '../access/access-policy.models';
 import { InventoryApiService } from '../inventory/inventory.api.service';
@@ -41,6 +42,7 @@ export class SalesPageComponent implements OnInit {
   private readonly salesApi = inject(SalesApiService);
   private readonly inventoryApi = inject(InventoryApiService);
   private readonly accessPolicyApi = inject(AccessPolicyApiService);
+  private readonly toastService = inject(ToastService);
 
   protected readonly activeView = signal<SalesView>('hub');
   protected readonly stockQuery = signal('');
@@ -132,17 +134,28 @@ export class SalesPageComponent implements OnInit {
 
   protected reloadAll(): void {
     this.loading.set(true);
+    // [CHANGE START] Show Service Unavailable toast when sales services fail
+    const notifyUnavailable = <T>(fallback: T): OperatorFunction<T, T> =>
+      catchError(() => {
+        this.toastService.error(
+          'This service is currently unavailable or under maintenance. Please try again in a moment.',
+          'Service Unavailable',
+        );
+        return of(fallback);
+      });
+    // [CHANGE END]
+
     forkJoin({
       customers: this.salesApi
         .getCustomers(false, this.includeDeletedCustomers())
-        .pipe(catchError(() => of([] as CustomerResponse[]))),
+        .pipe(notifyUnavailable([] as CustomerResponse[])),
       salesOrders: this.salesApi
         .getSalesOrders()
-        .pipe(catchError(() => of([] as SalesOrderResponse[]))),
+        .pipe(notifyUnavailable([] as SalesOrderResponse[])),
       products: this.inventoryApi
         .getProducts(false)
-        .pipe(catchError(() => of([] as ProductResponse[]))),
-      policy: this.accessPolicyApi.getPolicy().pipe(catchError(() => of(null))),
+        .pipe(notifyUnavailable([] as ProductResponse[])),
+      policy: this.accessPolicyApi.getPolicy().pipe(notifyUnavailable<ShopPolicyResponse | null>(null)),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe((res) => {
@@ -161,7 +174,15 @@ export class SalesPageComponent implements OnInit {
   protected reloadCustomers(): void {
     this.salesApi
       .getCustomers(false, this.includeDeletedCustomers())
-      .pipe(catchError(() => of([] as CustomerResponse[])))
+      .pipe(
+        catchError(() => {
+          this.toastService.error(
+            'This service is currently unavailable or under maintenance. Please try again in a moment.',
+            'Service Unavailable',
+          );
+          return of([] as CustomerResponse[]);
+        }),
+      )
       .subscribe((list) => this.customers.set(list));
   }
 }

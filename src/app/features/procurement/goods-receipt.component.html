@@ -5,7 +5,8 @@
       <div>
         <h2 class="text-lg font-bold text-main-color">Goods Receipt Notes (GRN) History</h2>
         <p class="text-xs text-muted">
-          Only usable stock (Received &minus; Damaged) increments godown inventory and updates vendor reliability scorecards.
+          Only usable stock (Received &minus; Damaged) increments godown inventory and updates vendor reliability
+          scorecards.
         </p>
       </div>
       <span class="rounded bg-primary-light px-25 py-1 text-xs font-semibold text-primary-dark">
@@ -14,322 +15,262 @@
     </div>
 
     @if (loading()) {
-      <p class="py-8 text-center text-sm text-muted">Loading goods receipts...</p>
+    <p class="py-8 text-center text-sm text-muted">Loading goods receipts...</p>
     } @else if (goodsReceipts().length === 0) {
-      <p class="py-8 text-center text-sm text-muted">
-        No goods receipts recorded yet. Receive an APPROVED Purchase Order from the Purchase Orders tab.
-      </p>
+    <p class="py-8 text-center text-sm text-muted">
+      No goods receipts recorded yet. Receive an APPROVED Purchase Order from the Purchase Orders tab.
+    </p>
     } @else {
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-left text-sm">
-          <thead>
-            <tr class="border-b-2 border-card-color bg-table-head text-13 font-bold text-main-color">
-              <th class="px-3 py-3">Receipt Ref #</th>
-              <th class="px-3 py-3">PO Number</th>
-              <th class="px-3 py-3">Vendor</th>
-              <th class="px-3 py-3">Received Date</th>
-              <th class="px-3 py-3">Delay</th>
-              <th class="px-3 py-3 text-right">Received / Damaged / Usable</th>
-              <th class="px-3 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-subtle">
-            @for (grn of goodsReceipts(); track grn.receiptId) {
-              <tr class="hover-bg-subtle">
-                <td class="px-3 py-3 font-mono text-xs font-bold text-main-color">
-                  {{ grn.receiptRefNumber }}
-                </td>
-                <td class="px-3 py-3 font-mono text-xs text-body">
-                  {{ poNumber(grn.poId) }}
-                </td>
-                <td class="px-3 py-3 font-medium text-main-color">
-                  {{ vendorForPo(grn.poId) }}
-                </td>
-                <td class="px-3 py-3 text-xs text-body">
-                  {{ grn.actualReceivedDate }}
-                </td>
-                <td class="px-3 py-3">
-                  <app-status-badge
-                    [status]="grn.delayDays > 0 ? 'HIGH_RISK' : 'RELIABLE'"
-                    [label]="grn.delayDays > 0 ? grn.delayDays + ' day(s) late' : 'On Time'"
-                  />
-                </td>
-                <td class="tabular-money px-3 py-3 text-right text-xs font-semibold">
-                  <span class="text-body">{{ sumReceived(grn) }}</span> /
-                  <span class="text-danger">{{ sumDamaged(grn) }}</span> /
-                  <span class="font-bold text-primary">+{{ sumUsable(grn) }}</span>
-                </td>
-                <td class="px-3 py-3 text-right">
-                  <button
-                    type="button"
-                    (click)="openGrnDetail(grn.receiptId)"
-                    class="rounded border border-slate-300 bg-slate-100 px-25 py-1 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
-                  >
-                    Inspect
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr class="border-b-2 border-card-color bg-table-head text-13 font-bold text-main-color">
+            <th class="px-3 py-3">Receipt Ref #</th>
+            <th class="px-3 py-3">PO Number</th>
+            <th class="px-3 py-3">Vendor</th>
+            <th class="px-3 py-3">Received Date</th>
+            <th class="px-3 py-3">Delay</th>
+            <th class="px-3 py-3 text-right">Received / Damaged / Usable</th>
+            <th class="px-3 py-3 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-subtle">
+          @for (grn of goodsReceipts(); track grn.receiptId) {
+          <tr class="hover-bg-subtle">
+            <td class="px-3 py-3 font-mono text-xs font-bold text-main-color">
+              {{ grn.receiptRefNumber }}
+            </td>
+            <td class="px-3 py-3 font-mono text-xs text-body">
+              {{ poNumber(grn.poId) }}
+            </td>
+            <td class="px-3 py-3 font-medium text-main-color">
+              {{ vendorForPo(grn.poId) }}
+            </td>
+            <td class="px-3 py-3 text-xs text-body">
+              {{ grn.actualReceivedDate }}
+            </td>
+            <td class="px-3 py-3">
+              <app-status-badge [status]="grn.delayDays > 0 ? 'HIGH_RISK' : 'RELIABLE'"
+                [label]="grn.delayDays > 0 ? grn.delayDays + ' day(s) late' : 'On Time'" />
+            </td>
+            <td class="tabular-money px-3 py-3 text-right text-xs font-semibold">
+              <span class="text-body">{{ sumReceived(grn) }}</span> /
+              <span class="text-danger">{{ sumDamaged(grn) }}</span> /
+              <span class="font-bold text-primary">+{{ sumUsable(grn) }}</span>
+            </td>
+            <td class="px-3 py-3 text-right">
+              <button type="button" (click)="openGrnDetail(grn.receiptId)"
+                class="rounded border border-slate-300 bg-slate-100 px-25 py-1 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer">
+                Inspect
+              </button>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
     }
   </section>
 
-  <!-- Expandable GRN Detail Drawer -->
+  <!-- GRN Detail Popup Modal -->
   @if (selectedReceipt(); as receipt) {
-    <section class="rounded-lg border-2 border-card-color bg-card p-5 shadow-card">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-subtle pb-3">
-        <div>
-          <h3 class="text-base font-bold text-main-color">
-            GRN Detail &bull; <span class="font-mono">{{ receipt.receiptRefNumber }}</span>
-          </h3>
-          <p class="text-xs text-muted">
-            PO: {{ poNumber(receipt.poId) }} &bull; Logged: {{ receipt.createdAt | date : 'medium' }}
-          </p>
-        </div>
-        <button
-          type="button"
-          (click)="selectedReceipt.set(null)"
-          class="rounded border border-subtle px-25 py-1 text-xs font-semibold text-muted hover-bg-slate-100 cursor-pointer"
-        >
-          Close
-        </button>
-      </div>
+  <app-modal [open]="true" size="square" [title]="'GRN Detail • ' + receipt.receiptRefNumber"
+    [subtitle]="'PO: ' + poNumber(receipt.poId) + ' • Logged: ' + (receipt.createdAt | date : 'medium')"
+    ariaLabel="GRN Detail" closeAriaLabel="Close GRN detail modal" (closed)="selectedReceipt.set(null)">
+    @if (receipt.remarks) {
+    <p class="mb-3 rounded-md border border-subtle bg-subtle p-3 text-xs text-body">
+      <strong>Remarks:</strong> {{ receipt.remarks }}
+    </p>
+    }
 
-      @if (receipt.remarks) {
-        <p class="mb-3 text-xs text-body">
-          <strong>Remarks:</strong> {{ receipt.remarks }}
-        </p>
-      }
+    <div class="overflow-x-auto rounded-lg border border-subtle">
+      <table class="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr class="border-b-2 border-card-color bg-table-head text-xs font-bold text-main-color">
+            <th class="px-3 py-25">PO Item</th>
+            <th class="px-3 py-25 text-right">Received</th>
+            <th class="px-3 py-25 text-right">Damaged</th>
+            <th class="px-3 py-25 text-right">Usable Added</th>
+            <th class="px-3 py-25">Issue Tag</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-subtle">
+          @for (item of receipt.items; track item.receiptItemId) {
+          <tr>
+            <td class="px-3 py-25 font-mono text-xs text-main-color">
+              {{ itemProductLabel(receipt.poId, item.poItemId) }}
+            </td>
+            <td class="tabular-money px-3 py-25 text-right">{{ item.receivedQty }}</td>
+            <td class="tabular-money px-3 py-25 text-right text-danger">{{ item.damagedQty }}</td>
+            <td class="tabular-money px-3 py-25 text-right font-bold text-primary">+{{ item.usableQty }}</td>
+            <td class="px-3 py-25">
+              <app-status-badge [status]="item.issueTag === 'NONE' ? 'ACTIVE' : 'HIGH_RISK'" [label]="item.issueTag" />
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-left text-sm">
-          <thead>
-            <tr class="border-b-2 border-card-color bg-table-head text-xs font-bold text-main-color">
-              <th class="px-3 py-25">PO Item</th>
-              <th class="px-3 py-25 text-right">Received</th>
-              <th class="px-3 py-25 text-right">Damaged</th>
-              <th class="px-3 py-25 text-right">Usable Added</th>
-              <th class="px-3 py-25">Issue Tag</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-subtle">
-            @for (item of receipt.items; track item.receiptItemId) {
-              <tr>
-                <td class="px-3 py-25 font-mono text-xs text-main-color">
-                  {{ itemProductLabel(receipt.poId, item.poItemId) }}
-                </td>
-                <td class="tabular-money px-3 py-25 text-right">{{ item.receivedQty }}</td>
-                <td class="tabular-money px-3 py-25 text-right text-danger">{{ item.damagedQty }}</td>
-                <td class="tabular-money px-3 py-25 text-right font-bold text-primary">+{{ item.usableQty }}</td>
-                <td class="px-3 py-25">
-                  <app-status-badge
-                    [status]="item.issueTag === 'NONE' ? 'ACTIVE' : 'HIGH_RISK'"
-                    [label]="item.issueTag"
-                  />
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <div modal-footer class="flex justify-end">
+      <button type="button" (click)="selectedReceipt.set(null)"
+        class="rounded-md border border-subtle bg-white px-4 py-2 text-xs font-semibold text-body hover-bg-slate-100 cursor-pointer">
+        Close
+      </button>
+    </div>
+  </app-modal>
   }
 
   <!-- RECEIVE GOODS MODAL -->
-  <app-modal
-    [open]="receiveTargetPo() !== null"
-    size="lg"
+  <app-modal [open]="receiveTargetPo() !== null" size="lg"
     [title]="receiveTargetPo() ? 'Receive Goods (GRN) • ' + receiveTargetPo()!.poNumber : 'Receive Purchase Order Goods'"
     [subtitle]="
       receiveTargetPo()
         ? 'Supplier: ' + vendorName(receiveTargetPo()!.vendorId) + ' • Expected Delivery: ' + receiveTargetPo()!.expectedDeliveryDate
         : null
-    "
-    ariaLabel="Receive Purchase Order Goods"
-    closeAriaLabel="Close GRN modal"
-    (closed)="closeReceiveModal()"
-  >
+    " ariaLabel="Receive Purchase Order Goods" closeAriaLabel="Close GRN modal" (closed)="closeReceiveModal()">
     @if (receiveTargetPo(); as po) {
-      @if (receiveError()) {
-        <div class="mb-4">
-          <app-alert-banner tone="danger" [message]="receiveError()" />
+    @if (receiveError()) {
+    <div class="mb-4">
+      <app-alert-banner tone="danger" [message]="receiveError()" />
+    </div>
+    }
+
+    <form [formGroup]="receiveForm" (ngSubmit)="submitReceive()" class="space-y-4">
+      <div class="grid grid-cols-1 gap-4 sm-grid-3">
+        <div>
+          <label for="grn-ref" class="mb-1 block text-xs font-semibold text-main-color">
+            GRN / Challan Ref #
+          </label>
+          <input id="grn-ref" type="text" formControlName="receiptRefNumber"
+            class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm text-body outline-none focus-border-primary" />
         </div>
-      }
 
-      <form [formGroup]="receiveForm" (ngSubmit)="submitReceive()" class="space-y-4">
-          <div class="grid grid-cols-1 gap-4 sm-grid-3">
-            <div>
-              <label for="grn-ref" class="mb-1 block text-xs font-semibold text-main-color">
-                GRN / Challan Ref #
-              </label>
-              <input
-                id="grn-ref"
-                type="text"
-                formControlName="receiptRefNumber"
-                class="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm text-body outline-none focus-border-primary"
-              />
+        <div>
+          <label for="grn-date" class="mb-1 block text-xs font-semibold text-main-color">
+            Actual Received Date
+          </label>
+          <input id="grn-date" type="date" formControlName="actualReceivedDate"
+            class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary" />
+        </div>
+
+        <div class="flex items-end">
+          <div class="w-full rounded-md border border-subtle bg-subtle px-3 py-2">
+            <div class="text-11 font-semibold text-muted">Computed Delay</div>
+            <div class="mt-05 flex items-center gap-2">
+              <app-status-badge [status]="liveDelayDays() > 0 ? 'HIGH_RISK' : 'RELIABLE'"
+                [label]="liveDelayDays() > 0 ? liveDelayDays() + ' Day(s) Late' : 'On-Time (0 days)'" />
             </div>
+          </div>
+        </div>
 
-            <div>
-              <label for="grn-date" class="mb-1 block text-xs font-semibold text-main-color">
-                Actual Received Date
-              </label>
-              <input
-                id="grn-date"
-                type="date"
-                formControlName="actualReceivedDate"
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
-              />
-            </div>
+        <div class="sm-span-2">
+          <label for="grn-doc-url" class="mb-1 block text-xs font-semibold text-main-color">
+            Signed Challan / Document URL
+          </label>
+          <input id="grn-doc-url" type="text" formControlName="documentUrl"
+            placeholder="https://victorysports.in/docs/grn-challan.pdf"
+            class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary" />
+        </div>
 
-            <div class="flex items-end">
-              <div class="w-full rounded-md border border-subtle bg-subtle px-3 py-2">
-                <div class="text-11 font-semibold text-muted">Computed Delay</div>
-                <div class="mt-05 flex items-center gap-2">
-                  <app-status-badge
-                    [status]="liveDelayDays() > 0 ? 'HIGH_RISK' : 'RELIABLE'"
-                    [label]="liveDelayDays() > 0 ? liveDelayDays() + ' Day(s) Late' : 'On-Time (0 days)'"
-                  />
+        <div>
+          <label for="grn-remarks" class="mb-1 block text-xs font-semibold text-main-color">
+            Remarks (Optional)
+          </label>
+          <input id="grn-remarks" type="text" formControlName="remarks" placeholder="Dock inspection notes"
+            class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary" />
+        </div>
+      </div>
+
+      <!-- Per-Line Physical Inspection Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b-2 border-card-color bg-table-head text-xs font-bold text-main-color">
+              <th class="px-3 py-25">Product</th>
+              <th class="px-3 py-25 text-right">Ordered</th>
+              <th class="px-3 py-25 text-right">Received</th>
+              <th class="px-3 py-25 text-right">Damaged</th>
+              <th class="px-3 py-25">Issue Tag</th>
+              <th class="px-3 py-25 text-right">Usable Stock (+)</th>
+            </tr>
+          </thead>
+          <tbody formArrayName="items" class="divide-y divide-subtle">
+            @for (line of lineSnapshots(); track line.poItemId; let idx = $index) {
+            <tr [formGroupName]="idx">
+              <td class="px-3 py-25">
+                <div class="font-semibold text-main-color">{{ productName(line.productId) || productSku(line.productId)
+                  }}</div>
+                <div class="font-mono text-11 text-muted">
+                  {{ productSku(line.productId) }}
                 </div>
-              </div>
-            </div>
-
-            <div class="sm-span-2">
-              <label for="grn-doc-url" class="mb-1 block text-xs font-semibold text-main-color">
-                Signed Challan / Document URL
-              </label>
-              <input
-                id="grn-doc-url"
-                type="text"
-                formControlName="documentUrl"
-                placeholder="https://victorysports.in/docs/grn-challan.pdf"
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
-              />
-            </div>
-
-            <div>
-              <label for="grn-remarks" class="mb-1 block text-xs font-semibold text-main-color">
-                Remarks (Optional)
-              </label>
-              <input
-                id="grn-remarks"
-                type="text"
-                formControlName="remarks"
-                placeholder="Dock inspection notes"
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-body outline-none focus-border-primary"
-              />
-            </div>
-          </div>
-
-          <!-- Per-Line Physical Inspection Table -->
-          <div class="overflow-x-auto">
-            <table class="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr class="border-b-2 border-card-color bg-table-head text-xs font-bold text-main-color">
-                  <th class="px-3 py-25">Product</th>
-                  <th class="px-3 py-25 text-right">Ordered</th>
-                  <th class="px-3 py-25 text-right">Received</th>
-                  <th class="px-3 py-25 text-right">Damaged</th>
-                  <th class="px-3 py-25">Issue Tag</th>
-                  <th class="px-3 py-25 text-right">Usable Stock (+)</th>
-                </tr>
-              </thead>
-              <tbody formArrayName="items" class="divide-y divide-subtle">
-                @for (line of lineSnapshots(); track line.poItemId; let idx = $index) {
-                  <tr [formGroupName]="idx">
-                    <td class="px-3 py-25">
-                      <div class="font-semibold text-main-color">{{ productName(line.productId) || productSku(line.productId) }}</div>
-                      <div class="font-mono text-11 text-muted">
-                        {{ productSku(line.productId) }}
-                      </div>
-                    </td>
-                    <td class="tabular-money px-3 py-25 text-right font-semibold">
-                      {{ line.orderedQty }}
-                    </td>
-                    <td class="px-3 py-25 text-right">
-                      <input
-                        type="number"
-                        min="0"
-                        formControlName="receivedQty"
-                        aria-label="Received quantity"
-                        class="tabular-money w-20 rounded border border-slate-300 bg-white px-2 py-1 text-right text-xs"
-                      />
-                    </td>
-                    <td class="px-3 py-25 text-right">
-                      <input
-                        type="number"
-                        min="0"
-                        formControlName="damagedQty"
-                        aria-label="Damaged quantity"
-                        class="tabular-money w-20 rounded border bg-white px-2 py-1 text-right text-xs"
-                        [class.border-danger]="line.damagedQty > line.receivedQty"
-                        [class.border-slate-300]="line.damagedQty <= line.receivedQty"
-                      />
-                      @if (line.damagedQty > line.receivedQty) {
-                        <div class="mt-1 text-11 font-semibold text-danger">
-                          Damaged cannot exceed received
-                        </div>
-                      }
-                    </td>
-                    <td class="px-3 py-25">
-                      <select
-                        formControlName="issueTag"
-                        aria-label="Issue tag"
-                        class="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
-                      >
-                        @for (tag of issueTags; track tag) {
-                          <option [value]="tag">{{ tag }}</option>
-                        }
-                      </select>
-                    </td>
-                    <td class="tabular-money px-3 py-25 text-right font-extrabold">
-                      @if (line.damagedQty > line.receivedQty) {
-                        <span class="text-danger">Invalid</span>
-                      } @else {
-                        <span class="text-primary">+{{ line.receivedQty - line.damagedQty }}</span>
-                      }
-                    </td>
-                  </tr>
+              </td>
+              <td class="tabular-money px-3 py-25 text-right font-semibold">
+                {{ line.orderedQty }}
+              </td>
+              <td class="px-3 py-25 text-right">
+                <input type="number" min="0" formControlName="receivedQty" aria-label="Received quantity"
+                  class="tabular-money w-20 rounded border border-slate-300 bg-white px-2 py-1 text-right text-xs" />
+              </td>
+              <td class="px-3 py-25 text-right">
+                <input type="number" min="0" formControlName="damagedQty" aria-label="Damaged quantity"
+                  class="tabular-money w-20 rounded border bg-white px-2 py-1 text-right text-xs"
+                  [class.border-danger]="line.damagedQty > line.receivedQty"
+                  [class.border-slate-300]="line.damagedQty <= line.receivedQty" />
+                @if (line.damagedQty > line.receivedQty) {
+                <div class="mt-1 text-11 font-semibold text-danger">
+                  Damaged cannot exceed received
+                </div>
                 }
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Live Totals & Zero-Usable Warning -->
-          <div class="rounded-md border border-card-color bg-main p-35 text-xs">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                Total Received: <strong>{{ totalReceived() }}</strong> &bull;
-                Damaged: <strong class="text-danger">{{ totalDamaged() }}</strong> &bull;
-                Usable Stock Added: <strong class="text-primary">+{{ totalUsable() }}</strong>
-              </div>
-            </div>
-            @if (totalReceived() > 0 && totalUsable() === 0 && !hasLineDamageError()) {
-              <p class="mt-15 font-semibold text-warn">
-                All received units are marked damaged — 0 usable stock will be added to warehouse inventory.
-              </p>
+              </td>
+              <td class="px-3 py-25">
+                <select formControlName="issueTag" aria-label="Issue tag"
+                  class="rounded border border-slate-300 bg-white px-2 py-1 text-xs">
+                  @for (tag of issueTags; track tag) {
+                  <option [value]="tag">{{ tag }}</option>
+                  }
+                </select>
+              </td>
+              <td class="tabular-money px-3 py-25 text-right font-extrabold">
+                @if (line.damagedQty > line.receivedQty) {
+                <span class="text-danger">Invalid</span>
+                } @else {
+                <span class="text-primary">+{{ line.receivedQty - line.damagedQty }}</span>
+                }
+              </td>
+            </tr>
             }
-          </div>
+          </tbody>
+        </table>
+      </div>
 
-          <div class="flex justify-end gap-25 border-t border-subtle pt-4">
-            <button
-              type="button"
-              (click)="closeReceiveModal()"
-              class="rounded-md border border-subtle bg-slate-100 px-4 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              [disabled]="submitting() || hasLineDamageError() || receiveForm.invalid"
-              class="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover disabled-not-allowed disabled-opacity-55 cursor-pointer"
-            >
-              {{ submitting() ? 'Recording GRN...' : 'Confirm Receipt & Update Stock' }}
-            </button>
+      <!-- Live Totals & Zero-Usable Warning -->
+      <div class="rounded-md border border-card-color bg-main p-35 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            Total Received: <strong>{{ totalReceived() }}</strong> &bull;
+            Damaged: <strong class="text-danger">{{ totalDamaged() }}</strong> &bull;
+            Usable Stock Added: <strong class="text-primary">+{{ totalUsable() }}</strong>
           </div>
-        </form>
+        </div>
+        @if (totalReceived() > 0 && totalUsable() === 0 && !hasLineDamageError()) {
+        <p class="mt-15 font-semibold text-warn">
+          All received units are marked damaged — 0 usable stock will be added to warehouse inventory.
+        </p>
+        }
+      </div>
+
+      <div class="flex justify-end gap-25 border-t border-subtle pt-4">
+        <button type="button" (click)="closeReceiveModal()"
+          class="rounded-md border border-subtle bg-slate-100 px-4 py-2 text-xs font-semibold text-body hover-bg-slate-200 cursor-pointer">
+          Cancel
+        </button>
+        <button type="submit" [disabled]="submitting() || hasLineDamageError() || receiveForm.invalid"
+          class="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover-bg-primary-hover disabled-not-allowed disabled-opacity-55 cursor-pointer">
+          {{ submitting() ? 'Recording GRN...' : 'Confirm Receipt & Update Stock' }}
+        </button>
+      </div>
+    </form>
     }
   </app-modal>
 </div>

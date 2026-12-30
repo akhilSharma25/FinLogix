@@ -67,3 +67,51 @@ Profile Page (src/app/features/profile/): 10. profile-page.component.ts (src/app
 Shop Policy Page (src/app/features/policy/): 13. policy-page.component.ts (src/app/features/policy/policy-page.component.ts) 14. policy-page.component.html (src/app/features/policy/policy-page.component.html) 15. policy-page.component.css (src/app/features/policy/policy-page.component.css)
 
 दूसरे सिस्टम पर सबसे आसान तरीका: बस इन 4 फोल्डर्स (src/app/features/auth, src/app/layout, src/app/features/profile, src/app/features/policy) और src/app/app.routes.ts को दूसरे सिस्टम के frontend/ में उसी जगह paste/replace कर दें और npm start चला दें।
+
+
+
+
+
+/////////////////
+. [CHANGE START] / [CHANGE END] कमेंट वाली 10 फाइलें (Toast, Internal Server Error & Service Unavailable)
+
+इन फाइलों में हर बदलाव के शुरू और आखिर में [CHANGE START] और [CHANGE END] कमेंट लगा है (exact line numbers के साथ):
+
+error-formatter.ts (src/app/core/utils/error-formatter.ts, Lines 61 & 73)
+toast.service.ts (src/app/shared/toast.service.ts, Line 20)
+toast-container.component.css (src/app/shared/toast-container.component.css, Lines 2 & 106)
+toast-container.component.html (src/app/shared/toast-container.component.html, Line 28)
+dashboard.component.ts (src/app/features/dashboard/dashboard.component.ts, Line 172)
+analytics-page.component.ts (src/app/features/analytics/analytics-page.component.ts, Line 187)
+finance-page.component.ts (src/app/features/finance/finance-page.component.ts, Line 218)
+procurement-page.component.ts (src/app/features/procurement/procurement-page.component.ts, Line 144)
+sales-page.component.ts (src/app/features/sales/sales-page.component.ts, Line 137)
+sales-wizard.component.ts (src/app/features/sales/sales-wizard.component.ts, Line 188)
+
+
+दोनों modal फाइलों में भी [CHANGE START] और [CHANGE END] कमेंट्स लगा दिए हैं:
+
+app-modal.component.ts (// [CHANGE START] ... // [CHANGE END])
+app-modal.component.css (/* [CHANGE START] */ ... /* [CHANGE END] */)
+
+
+2. आज की बाकी बदली हुई UI / Procurement / Dashboard फाइलें
+
+(इनमें पूरा template/CSS नया लिखा गया है, इसलिए इनमें [CHANGE START] कमेंट नहीं है)
+
+Dashboard UI:
+
+dashboard.component.html
+dashboard.component.css
+
+Procurement & Square Modal Fixes:
+
+app-modal.component.ts
+app-modal.component.css
+procurement-page.component.html
+purchase-orders.component.ts
+purchase-orders.component.html
+purchase-orders.component.css
+vendor-comparison.component.html
+goods-receipt.component.html
+procurement-page.component.spec.ts & purchase-orders.component.spec.ts (tests)

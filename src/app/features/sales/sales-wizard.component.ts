@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { OperatorFunction, catchError, finalize, forkJoin, of } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ShopContextStore } from '../../core/state/shop-context.store';
 import { formatApiError } from '../../core/utils/error-formatter';
@@ -185,17 +185,28 @@ export class SalesWizardComponent implements OnInit {
 
   protected loadData(): void {
     this.loading.set(true);
+    // [CHANGE START] Show Service Unavailable toast when sales wizard services fail
+    const notifyUnavailable = <T>(fallback: T): OperatorFunction<T, T> =>
+      catchError(() => {
+        this.toastService.error(
+          'This service is currently unavailable or under maintenance. Please try again in a moment.',
+          'Service Unavailable',
+        );
+        return of(fallback);
+      });
+    // [CHANGE END]
+
     forkJoin({
       customers: this.salesApi
         .getCustomers(false, this.includeDeletedCustomers())
-        .pipe(catchError(() => of([] as CustomerResponse[]))),
+        .pipe(notifyUnavailable([] as CustomerResponse[])),
       salesOrders: this.salesApi
         .getSalesOrders()
-        .pipe(catchError(() => of([] as SalesOrderResponse[]))),
+        .pipe(notifyUnavailable([] as SalesOrderResponse[])),
       products: this.inventoryApi
         .getProducts(true)
-        .pipe(catchError(() => of([] as ProductResponse[]))),
-      policy: this.accessPolicyApi.getPolicy().pipe(catchError(() => of(null))),
+        .pipe(notifyUnavailable([] as ProductResponse[])),
+      policy: this.accessPolicyApi.getPolicy().pipe(notifyUnavailable<ShopPolicyResponse | null>(null)),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe((res) => {
@@ -214,7 +225,15 @@ export class SalesWizardComponent implements OnInit {
   protected reloadCustomers(): void {
     this.salesApi
       .getCustomers(false, this.includeDeletedCustomers())
-      .pipe(catchError(() => of([] as CustomerResponse[])))
+      .pipe(
+        catchError(() => {
+          this.toastService.error(
+            'This service is currently unavailable or under maintenance. Please try again in a moment.',
+            'Service Unavailable',
+          );
+          return of([] as CustomerResponse[]);
+        }),
+      )
       .subscribe((list) => this.customers.set(list));
   }
 

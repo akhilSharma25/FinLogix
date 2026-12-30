@@ -169,26 +169,36 @@ export class DashboardComponent implements OnInit {
   }
 
   protected loadDashboard(): void {
-    const policy$ = this.accessPolicyApi.getPolicy().pipe(catchError(() => of(null)));
+    // [CHANGE START] Show Service Unavailable toast when any dashboard service fails
+    const onServiceError = () => {
+      this.toastService.error(
+        'This service is currently unavailable or under maintenance. Please try again in a moment.',
+        'Service Unavailable',
+      );
+      return of(null);
+    };
+    // [CHANGE END]
+
+    const policy$ = this.accessPolicyApi.getPolicy().pipe(catchError(onServiceError));
 
     const shortfalls$ = this.canViewShortfalls()
-      ? this.inventoryApi.getShortfalls().pipe(catchError(() => of(null)))
+      ? this.inventoryApi.getShortfalls().pipe(catchError(onServiceError))
       : of([] as ProductResponse[]);
 
     const products$ = !this.canViewExecutive()
-      ? this.inventoryApi.getProducts(true).pipe(catchError(() => of(null)))
+      ? this.inventoryApi.getProducts(true).pipe(catchError(onServiceError))
       : of([] as ProductResponse[]);
 
     const analytics$ = this.canViewExecutive()
-      ? this.analyticsApi.getSummary().pipe(catchError(() => of(null)))
+      ? this.analyticsApi.getSummary().pipe(catchError(onServiceError))
       : of(null);
 
     const approvals$ = this.canViewExecutive()
-      ? this.governanceApi.getApprovals({ page: 0, size: 5 }).pipe(catchError(() => of(null)))
+      ? this.governanceApi.getApprovals({ page: 0, size: 5 }).pipe(catchError(onServiceError))
       : of(null);
 
     const alerts$ = this.canViewExecutive()
-      ? this.governanceApi.getAlerts({ page: 0, size: 5 }).pipe(catchError(() => of(null)))
+      ? this.governanceApi.getAlerts({ page: 0, size: 5 }).pipe(catchError(onServiceError))
       : of(null);
 
     forkJoin({

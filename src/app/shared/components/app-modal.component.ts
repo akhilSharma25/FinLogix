@@ -1,6 +1,7 @@
 import { Component, HostListener, computed, input, output } from '@angular/core';
 
-export type ModalSize = 'sm' | 'md' | 'lg' | 'xl';
+// [CHANGE START] Added 'square' modal size option
+export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'square';
 export type ModalTone = 'default' | 'danger';
 
 const SIZE_CLASS_MAP: Readonly<Record<ModalSize, string>> = {
@@ -8,7 +9,9 @@ const SIZE_CLASS_MAP: Readonly<Record<ModalSize, string>> = {
   md: 'modal-dialog--md',
   lg: 'modal-dialog--lg',
   xl: 'modal-dialog--xl',
+  square: 'modal-dialog--square',
 };
+// [CHANGE END]
 
 @Component({
   selector: 'app-modal',

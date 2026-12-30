@@ -1,9 +1,11 @@
 /* Toast Notifications */
+/* [CHANGE START] Bottom-right toast positioning above modals */
 .toast-region {
   position: fixed;
-  top: 1.5rem;
+  top: auto;
   right: 1.25rem;
-  z-index: 50;
+  bottom: 1.25rem;
+  z-index: 100;
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
@@ -11,6 +13,7 @@
   max-width: 360px;
   pointer-events: none;
 }
+/* [CHANGE END] */
 
 .toast-item {
   position: relative;
@@ -100,13 +103,26 @@
   color: var(--color-body);
 }
 
+/* [CHANGE START] Shrinking progress bar animation */
 .toast-progress {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
   height: 3px;
+  transform-origin: left center;
+  animation: toast-progress-shrink linear forwards;
 }
+
+@keyframes toast-progress-shrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+/* [CHANGE END] */
 
 .toast-progress--success {
   background-color: var(--color-primary);

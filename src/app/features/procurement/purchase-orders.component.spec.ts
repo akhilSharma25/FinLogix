@@ -428,7 +428,7 @@ describe('PurchaseOrdersComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('[aria-label="Purchase Order Details"]')).toBeNull();
 
-    // 2. Open Create PO modal (size="xl" -> max-w-5xl) and test duplicate merging + qty steppers
+    // 2. Open Create PO modal (size="square" -> modal-dialog--square) and test duplicate merging + qty steppers
     const createBtn = Array.from(el.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('+ Create Purchase Order'),
     );
@@ -436,7 +436,7 @@ describe('PurchaseOrdersComponent', () => {
     fixture.detectChanges();
 
     const createDialog = el.querySelector('[aria-label="Create Purchase Order"]') as HTMLElement;
-    expect(createDialog.querySelector('.max-w-5xl')).toBeTruthy();
+    expect(createDialog.querySelector('.modal-dialog--square')).toBeTruthy();
 
     const quickSelect = createDialog.querySelector(
       '[aria-label="Quick add catalog product"]',

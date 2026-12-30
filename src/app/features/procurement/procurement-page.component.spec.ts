@@ -65,10 +65,11 @@ describe('ProcurementPageComponent Hub & Sub-Routes', () => {
     return fixture;
   }
 
-  it('renders Hub service cards linking to /procurement/quotes and /procurement/orders', () => {
+  it('renders Hub service cards linking to /procurement/quotes, Vendor Details, and /procurement/orders', () => {
     const fixture = setup('hub');
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('a[href="/procurement/quotes"]')).not.toBeNull();
+    expect(el.querySelector('a[href="/procurement/quotes?tab=vendors"]')).not.toBeNull();
     expect(el.querySelector('a[href="/procurement/orders"]')).not.toBeNull();
   });
 

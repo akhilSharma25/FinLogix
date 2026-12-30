@@ -58,15 +58,23 @@ export function humanizeTechnicalCopy(rawText: string): string {
  */
 export function formatApiError(err: unknown, fallback: string): string {
   if (err instanceof HttpErrorResponse) {
-    if (err.status === 0) {
-      return 'Unable to reach FinLogix API Gateway (port 8024). Please check that backend services are running.';
+    // [CHANGE START] Friendly message when backend service is down or returns 5xx / Internal Server Error
+    if (err.status === 0 || err.status >= 500) {
+      return 'This service is currently unavailable or under maintenance. Please try again in a moment.';
     }
+    // [CHANGE END]
 
     const body = err.error as Partial<ApiErrorResponse> | null;
     const rawMsg =
       body && typeof body.message === 'string' && body.message.trim().length > 0
         ? body.message.trim()
         : '';
+
+    // [CHANGE START] Catch raw "Internal Server Error" string in body.message
+    if (/^internal server error$/i.test(rawMsg)) {
+      return 'This service is currently unavailable or under maintenance. Please try again in a moment.';
+    }
+    // [CHANGE END]
     const errorCode =
       body && typeof body.errorCode === 'string' ? body.errorCode.trim().toUpperCase() : '';
 

@@ -1,11 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { OperatorFunction, catchError, finalize, forkJoin, of } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth.store';
 import { ShopContextStore } from '../../core/state/shop-context.store';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { InrCurrencyPipe } from '../../shared/inr-currency.pipe';
 import { StatusBadgeComponent } from '../../shared/status-badge.component';
+import { ToastService } from '../../shared/toast.service';
 import { AccessPolicyApiService } from '../access/access-policy.api.service';
 import { ShopPolicyResponse } from '../access/access-policy.models';
 import { InventoryApiService } from '../inventory/inventory.api.service';
@@ -24,7 +25,7 @@ import { PurchaseOrdersComponent } from './purchase-orders.component';
 import { VendorComparisonComponent } from './vendor-comparison.component';
 import { VendorsTabComponent } from './vendors-tab.component';
 
-export type ProcurementView = 'hub' | 'quotes' | 'orders';
+export type ProcurementView = 'hub' | 'quotes' | 'vendors' | 'orders';
 
 @Component({
   selector: 'app-procurement-page',
@@ -51,6 +52,7 @@ export class ProcurementPageComponent implements OnInit {
   private readonly procurementApi = inject(ProcurementApiService);
   private readonly inventoryApi = inject(InventoryApiService);
   private readonly accessPolicyApi = inject(AccessPolicyApiService);
+  private readonly toastService = inject(ToastService);
 
   protected readonly activeView = signal<ProcurementView>('hub');
   protected readonly loading = signal(false);
@@ -99,15 +101,10 @@ export class ProcurementPageComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    const view = this.route.snapshot?.data?.['view'] as ProcurementView | undefined;
-    if (view) {
-      this.activeView.set(view);
-    }
-    this.route.data?.subscribe((data) => {
-      const nextView = data?.['view'] as ProcurementView | undefined;
-      if (nextView) {
-        this.activeView.set(nextView);
-      }
+    this.syncViewFromRoute();
+
+    this.route.data?.subscribe(() => {
+      this.syncViewFromRoute();
     });
 
     const initialProductId = this.route.snapshot?.queryParamMap?.get('productId');
@@ -119,6 +116,7 @@ export class ProcurementPageComponent implements OnInit {
     }
 
     this.route.queryParamMap?.subscribe((params) => {
+      this.syncViewFromRoute();
       const pid = params.get('productId');
       if (pid && pid !== this.selectedComparisonProductId()) {
         this.selectedComparisonProductId.set(pid);
@@ -131,25 +129,46 @@ export class ProcurementPageComponent implements OnInit {
     this.reloadAll();
   }
 
+  private syncViewFromRoute(): void {
+    const view = this.route.snapshot?.data?.['view'] as ProcurementView | undefined;
+    const tab = this.route.snapshot?.queryParamMap?.get('tab');
+    if (view === 'quotes' && tab === 'vendors') {
+      this.activeView.set('vendors');
+    } else if (view) {
+      this.activeView.set(view);
+    }
+  }
+
   protected reloadAll(): void {
     this.loading.set(true);
+    // [CHANGE START] Show Service Unavailable toast when procurement services fail
+    const notifyUnavailable = <T>(fallback: T): OperatorFunction<T, T> =>
+      catchError(() => {
+        this.toastService.error(
+          'This service is currently unavailable or under maintenance. Please try again in a moment.',
+          'Service Unavailable',
+        );
+        return of(fallback);
+      });
+    // [CHANGE END]
+
     forkJoin({
       vendors: this.procurementApi
         .getVendors(false, this.includeDeletedVendors())
-        .pipe(catchError(() => of([] as VendorResponse[]))),
+        .pipe(notifyUnavailable([] as VendorResponse[])),
       products: this.inventoryApi
         .getProducts(false)
-        .pipe(catchError(() => of([] as ProductResponse[]))),
+        .pipe(notifyUnavailable([] as ProductResponse[])),
       shortfalls: this.procurementApi
         .getShortfallComparisons()
-        .pipe(catchError(() => of([] as ShortfallItemDto[]))),
+        .pipe(notifyUnavailable([] as ShortfallItemDto[])),
       purchaseOrders: this.procurementApi
         .getPurchaseOrders()
-        .pipe(catchError(() => of([] as PurchaseOrderResponse[]))),
+        .pipe(notifyUnavailable([] as PurchaseOrderResponse[])),
       goodsReceipts: this.procurementApi
         .getGoodsReceipts()
-        .pipe(catchError(() => of([] as GoodsReceiptResponse[]))),
-      policy: this.accessPolicyApi.getPolicy().pipe(catchError(() => of(null))),
+        .pipe(notifyUnavailable([] as GoodsReceiptResponse[])),
+      policy: this.accessPolicyApi.getPolicy().pipe(notifyUnavailable<ShopPolicyResponse | null>(null)),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe((res) => {
@@ -174,7 +193,15 @@ export class ProcurementPageComponent implements OnInit {
   protected reloadVendorsAndShortfalls(): void {
     this.procurementApi
       .getVendors(false, this.includeDeletedVendors())
-      .pipe(catchError(() => of([] as VendorResponse[])))
+      .pipe(
+        catchError(() => {
+          this.toastService.error(
+            'This service is currently unavailable or under maintenance. Please try again in a moment.',
+            'Service Unavailable',
+          );
+          return of([] as VendorResponse[]);
+        }),
+      )
       .subscribe((list) => this.vendors.set(list));
     this.reloadShortfallsOnly();
   }
@@ -182,7 +209,15 @@ export class ProcurementPageComponent implements OnInit {
   protected reloadShortfallsOnly(): void {
     this.procurementApi
       .getShortfallComparisons()
-      .pipe(catchError(() => of([] as ShortfallItemDto[])))
+      .pipe(
+        catchError(() => {
+          this.toastService.error(
+            'This service is currently unavailable or under maintenance. Please try again in a moment.',
+            'Service Unavailable',
+          );
+          return of([] as ShortfallItemDto[]);
+        }),
+      )
       .subscribe((list) => this.shortfalls.set(list));
   }
 

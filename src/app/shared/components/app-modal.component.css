@@ -39,6 +39,15 @@
   max-width: 64rem;
 }
 
+/* [CHANGE START] Square modal size styling */
+.modal-dialog--square {
+  width: min(92vw, 44rem);
+  max-width: 44rem;
+  min-height: min(34rem, 78vh);
+  max-height: 88vh;
+}
+/* [CHANGE END] */
+
 .modal-dialog--danger {
   border-color: var(--color-danger-border);
 }
